@@ -59,7 +59,8 @@
     h("li", {}, homeLink),
     projNav.item,
     internNav.item,
-    h("li", {}, h("a", { href: "resume.html", "aria-current": cur("resume") }, "Resume"))));
+    h("li", {}, h("a", { href: "resume.html", "aria-current": cur("resume") }, "Resume")),
+    h("li", {}, h("a", { href: "about.html", "aria-current": cur("about") }, "About"))));
   document.getElementById("site-header").append(wrap(h("a", { class: "brand", href: "index.html" }, S.name), toggle, nav));
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
@@ -80,8 +81,14 @@
     h("p", { class: "copy" }, "© " + new Date().getFullYear() + " " + S.name));
 
   /* ---------- Shared blocks ---------- */
+  // tools used on a project, as one plain line: "SolidWorks · FEA · Carbon fiber layup"
+  const stack = (p) => (p && (p.tools || []).length ? h("p", { class: "stack" }, p.tools.join(" · ")) : "");
+  // the wide image at the top of a project page
+  const cover = (p) => (p && p.cover && p.cover.src ? h("figure", { class: "cover" },
+    h("img", { src: p.cover.src, alt: p.cover.alt || "", style: p.cover.position ? "object-position:" + p.cover.position : null })) : "");
   const projectBlock = (p, level) => h("article", { class: "project-block" },
     h("h" + level, {}, p.title),
+    stack(p),
     h("p", {}, p.summary),
     readMore(url(p.id), p.title));
   const projectGroups = (level) => {
@@ -123,6 +130,7 @@
     return h("article", { class: "project-block" },
       h("h3", {}, x.title || p.title),
       exp ? h("p", { class: "meta" }, exp.dates) : "",
+      stack(p),
       p.summary ? h("p", {}, p.summary) : "",
       readMore(url(x.project), x.title || p.title));
   };
@@ -131,7 +139,16 @@
   if (page === "home") {
     document.title = S.name + " | Portfolio";
     app.append(
-      h("div", { id: "hero" }, wrap(h("h1", {}, S.name), h("p", { class: "lead" }, S.tagline))),
+      h("div", { id: "hero" }, wrap(h("h1", {}, S.name), h("p", { class: "lead" }, S.tagline),
+        S.availability ? h("p", { class: "availability" }, S.availability) : "",
+        // contact links right under the name
+        h("ul", { class: "hero-links" }, [
+          S.email && h("a", { href: "mailto:" + S.email }, "Email"),
+          S.links.linkedin && h("a", { href: S.links.linkedin }, "LinkedIn"),
+          S.links.github && h("a", { href: S.links.github }, "GitHub"),
+          h("a", { href: "resume.html" }, "Resume"),
+          h("a", { href: "about.html" }, "More about me")
+        ].filter(Boolean).map((x) => h("li", {}, x))))),
       wrap(
         h("section", { id: "projects" }, h("h2", {}, "Projects"), projectGroups(3)),
         interns.length ? h("section", { id: "internships" }, h("h2", {}, "Internships"),
@@ -145,9 +162,33 @@
     app.append(wrap(
       h("div", { class: "page-head" }, h("h1", {}, x.title || (p && p.title) || "Internships"),
         exp ? h("p", { class: "meta" }, exp.dates, loc ? h("span", { class: "exp-loc" }, " · " + loc.replace(/[()]/g, "")) : "") : "",
+        stack(p),
         p ? h("p", { class: "lead" }, p.summary) : ""),
       p ? projectBody(p) : "",
       back("internships")));
+  } else if (page === "about") {
+    // About: intro with a portrait, what I'm up to now, then a photo gallery for each interest.
+    const A = S.about || {};
+    document.title = "About | " + S.name;
+    // empty placeholders alternate shapes so the gallery reads as one before photos are added
+    const SHAPES = ["4 / 3", "3 / 4", "1 / 1", "3 / 2"];
+    const tile = (p, i) => h("figure", {},
+      p.src ? h("img", { src: p.src, alt: p.alt || "", loading: "lazy" })
+        : h("div", { class: "ph", "aria-hidden": "true", style: "aspect-ratio:" + SHAPES[i % SHAPES.length] }),
+      p.caption ? h("figcaption", {}, p.caption) : "");
+    const portrait = A.portrait || {};
+    app.append(wrap(
+      h("div", { class: "page-head about-head" },
+        h("div", { class: "about-intro" }, h("h1", {}, "About"),
+          ...(A.intro || []).map((t, i) => h("p", { class: i ? "" : "lead" }, t))),
+        h("figure", { class: "portrait" },
+          portrait.src ? h("img", { src: portrait.src, alt: portrait.alt || S.name }) : h("div", { class: "ph", "aria-hidden": "true" }))),
+      (A.now || []).length ? section("Right now", h("dl", { class: "skills now" },
+        A.now.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]))) : "",
+      ...(A.interests || []).map((x) => h("section", { class: "interest" },
+        h("h2", {}, x.name),
+        x.text ? h("p", { class: "lead" }, x.text) : "",
+        (x.photos || []).length ? h("div", { class: "gallery" }, x.photos.map(tile)) : ""))));
   } else if (page === "resume") {
     // The resume, word for word as in the PDF.
     document.title = "Resume | " + S.name;
@@ -167,7 +208,8 @@
     if (!p) return;
     document.title = p.title + " | " + S.name;
     app.append(wrap(
-      h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), h("p", { class: "lead" }, p.summary)),
+      h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), stack(p), h("p", { class: "lead" }, p.summary)),
+      cover(p),
       projectBody(p),
       back()));
   }

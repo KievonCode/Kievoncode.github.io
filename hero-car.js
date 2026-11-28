@@ -44,6 +44,10 @@
   var CAR_DARK = 62, CAR_LIGHT = 212;  // car dot brightness, shadowed to lit
   var OUTLINE = 205;                   // brightness of dots on a part outline
   var EDGE = 28;                       // depth step (model units) that draws a dark gap
+  var ACCENT = [176, 112, 255];        // purple glow on the accent parts (front and rear wing endplates, halo, T-camera)
+  var GLOW = 7;                        // how many dots the purple fades over into the gray around it
+  var CARBON = 0.8;                    // bare carbon parts (tyres, floor, suspension) are this much darker than white
+  var GLOWS = 8, FADES = 8;            // colour lookup table steps: purple glow strength, livery fade-in        // purple used on the accent parts (front and rear wing endplates, halo, T-camera)
   var START_LEVEL = 0.3;               // car brightness with the name showing (dark gray)
   var MAX_CAR_DOTS = 30000;            // spacing opens up only if the car would need more dots than this
   var PITCH_HIGH = 15, PITCH_LOW = 3;  // camera elevation in degrees, top of page to revealed
@@ -99,6 +103,11 @@
     return p;
   }
   function withSteps(p) { p.steps = true; return p; }
+  function accent(p) { p.accent = true; return p; } // glows purple
+  // Livery: each part is painted white or bare carbon (the default). A part can also choose
+  // per point by giving a function instead of a value.
+  var CARBON_PAINT = 0, WHITE = 1;
+  function paint(p, v) { p.paint = v; return p; }
   // Halo: a thin tube, not a solid band. Seen from above it is a narrow teardrop: it starts at
   // the centre pillar, sweeps out around the driver's head, then curves back in to meet the
   // roll hoop at the airbox. It sits level just above the cockpit; the slanted centre pillar
@@ -139,14 +148,14 @@
     part(rect(975, 1560, 0, 229), flat(24), 10, 975, 1560, 229, 0.38),
     part(rect(1560, 1690, 0, 165), function (x) { return 24 + (x - 1560) * 0.35; }, 10, 1560, 1690, 165, 0.45),
     // front wing (flaps rise toward the tips), endplates, pylons under the nose
-    part(poly([180, 0, 185, 114, 215, 325, 240, 356, 422, 360, 425, 248, 340, 238, 268, 56, 262, 0]),
-      sym(function (x, h) { return 40 + 28 * (h / 360) * (h / 360); }), 20, 180, 425, 360, 0.85),
-    part(rect(240, 425, 346, 362), flat(100), 20, 240, 425, 362),
+    paint(part(poly([180, 0, 185, 114, 215, 325, 240, 356, 422, 360, 425, 248, 340, 238, 268, 56, 262, 0]),
+      sym(function (x, h) { return 40 + 28 * (h / 360) * (h / 360); }), 20, 180, 425, 360, 0.85), WHITE),
+    accent(part(rect(240, 425, 346, 362), flat(100), 20, 240, 425, 362)),
     part(rect(250, 300, 22, 30), flat(70), 40, 250, 300, 30, 0.8),
     // nose
-    part(sym(function (x, h) { return x >= 158 && x <= 780 && h <= table(NOSE_W, x); }),
+    paint(part(sym(function (x, h) { return x >= 158 && x <= 780 && h <= table(NOSE_W, x); }),
       sym(function (x, h) { var w = table(NOSE_W, x), q = 1 - (h / w) * (h / w); return table(NOSE_Z, x) + table(NOSE_H, x) * Math.sqrt(Math.max(0, q)); }),
-      30, 158, 780, 72),
+      30, 158, 780, 72), WHITE),
     // chassis, boxy sidepods and engine cover, with a lowered cockpit
     withSteps(part(sym(function (x, h) { return x >= 650 && x <= 1665 && h <= table(BODY_W, x); }),
       sym(function (x, h) {
@@ -154,19 +163,20 @@
         var w = table(BODY_W, x), q = 1 - (h / w) * (h / w), s = 1 - (h / 70) * (h / 70);
         return 30 + 170 * Math.pow(Math.max(0, q), 0.3) + (s > 0 ? table(SPINE, x) * Math.sqrt(s) : 0);
       }), 22, 650, 1665, 234)),
+    // (painted white below)
     // dark openings: sidepod inlets and the airbox above the driver
     part(rect(842, 856, 160, 226), flat(175), 80, 842, 856, 226, 0.12),
     // airbox intake: a dark arch (flat bottom, rounded top) set into the wall behind the driver
     part(sym(function (x, h) { return x >= 1030 && x <= 1046 && h <= 30; }),
       sym(function (x, h) { return 280 + 44 * Math.sqrt(Math.max(0, 1 - (h / 30) * (h / 30))); }), 280, 1030, 1046, 30, 0.12),
     // T-camera on top of the airbox
-    part(rect(1075, 1100, 0, 48), flat(380), 370, 1075, 1100, 48),
+    accent(part(rect(1075, 1100, 0, 48), flat(380), 370, 1075, 1100, 48)),
     part(rect(1082, 1094, 0, 5), flat(370), 330, 1082, 1094, 5),
     // floor fences ahead of the sidepods, mirrors on stalks
-    part(poly([772, 282, 800, 287, 975, 240, 975, 212, 780, 232]), flat(100), 24, 772, 975, 287, 0.7),
-    part(poly([860, 185, 900, 185, 905, 135, 868, 135]), flat(270), 252, 860, 905, 185),
+    paint(part(poly([772, 282, 800, 287, 975, 240, 975, 212, 780, 232]), flat(100), 24, 772, 975, 287, 0.7), WHITE),
+    paint(part(poly([860, 185, 900, 185, 905, 135, 868, 135]), flat(270), 252, 860, 905, 185), WHITE),
     part(seg(880, 135, 880, 70, 8), flat(255), 245, 874, 886, 137, 0.8),
-    halo(),
+    accent(halo()),
     // tyres
     tyre(435, 665, 205, 333),
     tyre(1545, 1775, 190, 340),
@@ -182,25 +192,30 @@
     arm(1700, 42, 1610, 190, 100, 85),
     // rear crash structure, rear wing, endplates, beam wing, wing pillar
     part(rect(1640, 1770, 0, 30), flat(135), 95, 1640, 1770, 30),
-    part(rect(1725, 1905, 0, 196), flat(330), 308, 1725, 1905, 196),
-    part(rect(1725, 1905, 183, 196), flat(330), 130, 1725, 1905, 196),
-    part(rect(1760, 1880, 0, 160), flat(160), 150, 1760, 1880, 160),
+    paint(part(rect(1725, 1905, 0, 196), flat(330), 308, 1725, 1905, 196), WHITE),
+    accent(part(rect(1725, 1905, 183, 196), flat(330), 130, 1725, 1905, 196)),
+    paint(part(rect(1760, 1880, 0, 160), flat(160), 150, 1760, 1880, 160), WHITE),
     part(rect(1820, 1842, 0, 8), flat(308), 135, 1820, 1842, 8)
   ];
+
+  parts.forEach(function (p) {
+    if (p.steps) p.paint = WHITE; // the body
+  });
 
   // Surface points with normals: tops of every part, vertical faces down each outline,
   // and full cylinders for the tyres. Every point carries its part index for outlines.
   function samples(st) {
-    var X = [], Y = [], Z = [], NX = [], NY = [], NZ = [], SH = [], PID = [], tone = 1, pid = 0;
+    var X = [], Y = [], Z = [], NX = [], NY = [], NZ = [], SH = [], PID = [], COL = [], tone = 1, pid = 0, pnt = 0;
     function add(x, y, z, n) {
       var lum = 0.12 + 0.88 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
       lum = Math.min(1, lum * tone * (0.75 + 0.25 * Math.min(1, z / 140)));
       X.push(x - CX); Y.push(y); Z.push(z - CZ); NX.push(n[0]); NY.push(n[1]); NZ.push(n[2]); PID.push(pid);
+      COL.push(typeof pnt === "function" ? pnt(x, y, z) : pnt);
       SH.push(CAR_DARK + (CAR_LIGHT - CAR_DARK) * lum);
     }
     var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], e = st / 2;
     parts.forEach(function (p, index) {
-      tone = p.tone; pid = index;
+      tone = p.tone; pid = index; pnt = p.paint || CARBON_PAINT;
       if (p.cyl) {
         var steps = Math.max(24, Math.ceil(2 * Math.PI * p.r / st));
         for (var side = -1; side <= 1; side += 2) {
@@ -245,13 +260,13 @@
     });
     return { n: X.length, x: new Float32Array(X), y: new Float32Array(Y), z: new Float32Array(Z),
       nx: new Float32Array(NX), ny: new Float32Array(NY), nz: new Float32Array(NZ),
-      sh: new Float32Array(SH), pid: new Uint8Array(PID) };
+      sh: new Float32Array(SH), pid: new Uint8Array(PID), col: new Uint8Array(COL) };
   }
 
   /* ---------- State ---------- */
   var W = 0, H = 0, dpr = 1, sp = 9, dotR = 1.6, cols = 0, rows = 0, gox = 0, goy = 0;
   var model = null, scale = 1, ox = 0, oy = 0, carTop = 0, carBot = 0, gapMargin = 24, spaceTop = 0;
-  var carV = new Float32Array(0), zb = new Float32Array(0), cellPart = new Uint8Array(0), carList = [];
+  var carV = new Float32Array(0), zb = new Float32Array(0), cellPart = new Uint8Array(0), cellCol = new Uint8Array(0), carList = [], dist = new Float32Array(0);
   var cache = {}, layerStep = null, pending = 0, lastCopy = "", lastFade = "", lastLevel = "", buildToken = 0;
   var PITCH_STEP = 0.25;                              // camera angle is quantized to this (degrees)
   var LEVELS = 64;                                    // brightness levels for car dots (colour lookup table)
@@ -281,7 +296,7 @@
       var gx = Math.round((ox + k * my[i] - gox) * inv), gy = Math.round((oy + k * (depth * spch - Z * cp) - goy) * inv);
       if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
       var c = gy * cols + gx;
-      if (t > zb[c]) { if (carV[c] < 0) carList.push(c); zb[c] = t; carV[c] = m.sh[i]; cellPart[c] = m.pid[i]; }
+      if (t > zb[c]) { if (carV[c] < 0) carList.push(c); zb[c] = t; carV[c] = m.sh[i]; cellPart[c] = m.pid[i]; cellCol[c] = m.col[i]; }
     }
   }
 
@@ -293,7 +308,7 @@
       if (-m.nx[i] * ca + m.nz[i] * sa > 0.02 || -m.nx[i] * cb + m.nz[i] * sb > 0.02) keep.push(i);
     }
     function pick(arr) { var o = new arr.constructor(keep.length); for (var j = 0; j < keep.length; j++) o[j] = arr[keep[j]]; return o; }
-    return { n: keep.length, x: pick(m.x), y: pick(m.y), z: pick(m.z), nx: pick(m.nx), ny: pick(m.ny), nz: pick(m.nz), sh: pick(m.sh), pid: pick(m.pid) };
+    return { n: keep.length, x: pick(m.x), y: pick(m.y), z: pick(m.z), nx: pick(m.nx), ny: pick(m.ny), nz: pick(m.nz), sh: pick(m.sh), pid: pick(m.pid), col: pick(m.col) };
   }
 
   // Adds one dot to the current path (grid cell -> CSS pixels; the context is scaled by dpr).
@@ -302,18 +317,63 @@
     c2d.moveTo(x + dotR, y); c2d.arc(x, y, dotR, 0, Math.PI * 2);
   }
 
-  // Projection for one camera step: which grid cells the car covers and each dot's brightness
-  // level (shading plus outline/gap treatment), cached so scrolling back and forth costs nothing.
+  // Purple glow: distance (in dots) from each car dot to the nearest accent-part dot, found with
+  // two sweeps over the car's rows (a chamfer distance transform), so the colour can fade out smoothly.
+  function glowDistance() {
+    var x0 = cols, x1 = 0, y0 = rows, y1 = 0, j, c, x, y;
+    for (j = 0; j < carList.length; j++) {
+      c = carList[j]; x = c % cols; y = (c - x) / cols;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    x0 = Math.max(0, x0 - GLOW); x1 = Math.min(cols - 1, x1 + GLOW); y0 = Math.max(0, y0 - GLOW); y1 = Math.min(rows - 1, y1 + GLOW);
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      c = y * cols + x;
+      dist[c] = carV[c] >= 0 && parts[cellPart[c]].accent ? 0 : 1e9;
+    }
+    var D = 1.414;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      c = y * cols + x; var d = dist[c];
+      if (x > x0) d = Math.min(d, dist[c - 1] + 1);
+      if (y > y0) {
+        d = Math.min(d, dist[c - cols] + 1);
+        if (x > x0) d = Math.min(d, dist[c - cols - 1] + D);
+        if (x < x1) d = Math.min(d, dist[c - cols + 1] + D);
+      }
+      dist[c] = d;
+    }
+    for (y = y1; y >= y0; y--) for (x = x1; x >= x0; x--) {
+      c = y * cols + x; var e = dist[c];
+      if (x < x1) e = Math.min(e, dist[c + 1] + 1);
+      if (y < y1) {
+        e = Math.min(e, dist[c + cols] + 1);
+        if (x < x1) e = Math.min(e, dist[c + cols + 1] + D);
+        if (x > x0) e = Math.min(e, dist[c + cols - 1] + D);
+      }
+      dist[c] = e;
+    }
+  }
+
+  // Projection for one camera step: which grid cells the car covers and each dot's colour
+  // (brightness level from shading and outlines, plus how purple it is), cached so scrolling back
+  // and forth costs nothing. The purple grows in with the reveal: none at the top of the page
+  // (steep camera), full once the car is revealed (low camera).
   function projection(step) {
     if (cache[step]) return cache[step];
     placeCar(step * PITCH_STEP);
-    var cells = new Int32Array(carList.length), lv = new Uint8Array(carList.length), n = 0;
+    glowDistance();
+    // colours only come in over the last half of the reveal, so the car stays gray until you're on it
+    var reveal = smooth(((PITCH_HIGH - step * PITCH_STEP) / (PITCH_HIGH - PITCH_LOW) - 0.5) / 0.5);
+    var fi = Math.round(reveal * (FADES - 1)); // how far the colours have faded in (same for the whole frame)
+    var cells = new Int32Array(carList.length), lv = new Uint16Array(carList.length), n = 0;
     for (var j = 0; j < carList.length; j++) {
-      var c = carList[j], kind = edgeKind(c), v = carV[c];
+      var c = carList[j], kind = edgeKind(c), v = carV[c], acc = parts[cellPart[c]].accent;
       v = kind < 0 ? BG_GRAY + (v - BG_GRAY) * 0.25 : kind > 0 ? Math.max(v, OUTLINE) : BG_GRAY + (v - BG_GRAY) * 0.62;
+      if (acc && kind >= 0) v = Math.max(v, kind > 0 ? 255 : 190); // accent parts glow a little brighter
       var level = Math.round((v - BG_GRAY) / (255 - BG_GRAY) * (LEVELS - 1));
       if (level <= 0) continue; // same as the background dot underneath
-      cells[n] = c; lv[n] = level; n++;
+      var g = 1 - dist[c] / GLOW; g = g <= 0 ? 0 : g * g * (3 - 2 * g); // smooth falloff around the accent parts
+      var gi = Math.round(g * (GLOWS - 1));
+      cells[n] = c; lv[n] = ((cellCol[c] * GLOWS + gi) * FADES + fi) * LEVELS + level; n++; // see the colour table in setupPixels
     }
     return (cache[step] = { cells: cells.slice(0, n), lv: lv.slice(0, n) });
   }
@@ -368,7 +428,7 @@
     cols = Math.floor(W / sp) + 1; rows = Math.floor(H / sp) + 1;
     gox = (W - (cols - 1) * sp) / 2; goy = (H - (rows - 1) * sp) / 2;
     var cells = cols * rows;
-    carV = new Float32Array(cells).fill(-1); zb = new Float32Array(cells).fill(-1e9); cellPart = new Uint8Array(cells); carList = [];
+    carV = new Float32Array(cells).fill(-1); zb = new Float32Array(cells).fill(-1e9); cellPart = new Uint8Array(cells); cellCol = new Uint8Array(cells); carList = []; dist = new Float32Array(cells);
     model = cull(samples(sp / scale / 1.2));
     cache = {}; layerStep = null; lastLevel = "";
 
@@ -383,6 +443,7 @@
     measure();
     update();
     prefill(buildToken);
+    setTimeout(redraw, 500);
   }
 
   /* ---------- Drawing ---------- */
@@ -435,10 +496,22 @@
       });
     });
     // packed RGB per brightness level (alpha comes from the stamp); little-endian ABGR
-    var LUTp = new Uint32Array(LEVELS);
-    for (var l = 0; l < LEVELS; l++) {
-      var v = Math.round(BG_GRAY + (255 - BG_GRAY) * l / (LEVELS - 1));
-      LUTp[l] = (Math.min(255, v + 3) << 16) | (v << 8) | v;
+    // Colour table, indexed [paint][purple glow][fade-in][brightness level]. Each dot's colour is
+    // its paint (carbon or white) blended toward purple by the glow, then faded in from the
+    // plain gray by how far the car has been revealed.
+    var LUTp = new Uint32Array(2 * GLOWS * FADES * LEVELS);
+    function shade(rgb, t) { return [BG_GRAY + (rgb[0] - BG_GRAY) * t, BG_GRAY + (rgb[1] - BG_GRAY) * t, BG_GRAY + 3 + (rgb[2] - BG_GRAY - 3) * t]; }
+    var paints = [[255 * CARBON, 255 * CARBON, 255 * CARBON + 3], [255, 255, 255]];
+    for (var pc = 0; pc < paints.length; pc++) for (var gk = 0; gk < GLOWS; gk++) for (var fk = 0; fk < FADES; fk++) {
+      var gm = gk / (GLOWS - 1), fm = fk / (FADES - 1);
+      for (var l = 0; l < LEVELS; l++) {
+        var t = l / (LEVELS - 1), gray0 = shade([255, 255, 258], t), base = shade(paints[pc], t), pur = shade(ACCENT, t), out = [];
+        for (var q = 0; q < 3; q++) {
+          var target = base[q] + (pur[q] - base[q]) * gm;
+          out[q] = Math.max(0, Math.min(255, Math.round(gray0[q] + (target - gray0[q]) * fm)));
+        }
+        LUTp[((pc * GLOWS + gk) * FADES + fk) * LEVELS + l] = (out[2] << 16) | (out[1] << 8) | out[0];
+      }
     }
     var cfg = { Wd: Wd, Hd: Hd, cols: cols, colX: colX, colP: colP, rowY: rowY, rowP: rowP, stamps: stamps, LUTp: LUTp, off: off };
     if (worker) worker.postMessage({ setup: cfg });
@@ -543,11 +616,16 @@
       else { measure(); schedule(); }
     }, 200);
   }, { passive: true });
+  // Draw the car again even though the camera hasn't moved. A frame the worker draws before the page
+  // is actually on screen can be dropped by the browser, and the car is otherwise only redrawn when
+  // the camera angle changes, so this makes sure it shows up after loading or switching tabs.
+  function redraw() { layerStep = null; schedule(); }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (pending) cancelAnimationFrame(pending); pending = 0; }
-    else schedule();
+    else redraw();
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layoutGap(); measure(); schedule(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layoutGap(); measure(); redraw(); });
+  window.addEventListener("load", redraw);
   function refresh() { update(); }
   if (reduce.addEventListener) reduce.addEventListener("change", refresh);
   else if (reduce.addListener) reduce.addListener(refresh);

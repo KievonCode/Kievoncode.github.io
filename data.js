@@ -6,6 +6,7 @@
 window.SITE = {
   name: "Kevin Chang",
   tagline: "Mechanical and Artificial Intelligence Systems Engineering student at Western University",
+  availability: "Open to Summer 2027 engineering internships",  // shown under the tagline on the home page; "" hides it
   email: "kevinchang1822@gmail.com",
   links: { linkedin: "https://www.linkedin.com/in/kevin-chang-99557b300", github: "https://github.com/kievoncode" },  // paste full URLs
 
@@ -13,6 +14,9 @@ window.SITE = {
     {
       id: "formula", nav: "Formula", title: "Western Formula Racing",
       meta: "Mechanical Team Member",
+      tools: ["SolidWorks", "FEA", "Carbon fiber layup"],
+      // wide image at the top of the project page; "position" picks which part of the photo stays in the crop
+      cover: { src: "images/formula-chassis-assembly.jpg", alt: "Western Formula Racing car on its stand during chassis assembly", position: "50% 62%" },
       summary: "CAD and analyze components using FEA in SolidWorks, manufactured carbon fiber components, performed pre competition checklists.",
       sections: [
         { heading: "Rear Wing Swan Mount", text: [
@@ -39,6 +43,8 @@ window.SITE = {
     {
       id: "baja", nav: "Baja", title: "Western Baja Racing",
       meta: "Rear Suspension Team Member",
+      tools: ["SolidWorks", "3D splines", "In-context design"],
+      cover: { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through the Baja rear suspension assembly", position: "50% 45%" },
       summary: "Researched and designed routing of brake lines, modeled routing in CAD in coordination with other subsystems.",
       sections: [
         { heading: "Brake Lines", text: [
@@ -54,6 +60,8 @@ window.SITE = {
     {
       id: "botbrawl", nav: "Bot Brawl", title: "Bot Brawl",
       meta: "Mechanical Weapons Team Lead",
+      tools: ["OnShape", "Mass properties", "3D printing"],
+      cover: { src: "images/botbrawl-blade-prototype.jpg", alt: "3D-printed asymmetric spinner blade prototype", position: "40% 50%" },
       summary: "Developed an asymmetrical horizontal spinner weapon blade concept, testing the balance with a 3D printed prototype, taught team members the general concepts behind designing combat robot parts.",
       sections: [
         { heading: "My Role", text: [
@@ -77,6 +85,8 @@ window.SITE = {
     {
       id: "aquaponics", nav: "Aquaponics", title: "Aquaponics System",
       meta: "Design Team Member",
+      tools: ["OnShape", "Engineering drawings"],
+      cover: { src: "images/aquaponics-presentation-board.jpg", alt: "Aquaponics project presentation board at the showcase", position: "50% 40%" },
       summary: "Designed a modular aquaponics system, created full CAD model of the system and its components, presented final product at Western University's ES1050 showcase.",
       sections: [
         { heading: "Design Process", text: [
@@ -98,6 +108,7 @@ window.SITE = {
     {
       id: "quant-research", nav: "Quantitative Research", title: "Quantitative Research",
       meta: "Quantitative Analyst Intern",
+      tools: ["Python", "Ollama", "DDGS", "Backtesting"],
       summary: "I developed Python tools to research supply chains and back-test trading strategies.",
       sections: [
         { heading: "Supply Chain Research", text: [
@@ -166,6 +177,35 @@ window.SITE = {
     { project: "quant-research", nav: "LXC Technologies", title: "Quantitative Analyst Intern, LXC Technologies" }
   ],
   resumePdf: "Kevin_Chang_Resume.pdf",  // PDF in the repo root
+
+  /* About page (about.html): a more personal page than the resume.
+     Photos: put image files in the images/ folder, then replace an empty {} with
+     {src:"images/name.jpg", alt:"What it shows", caption:"Optional caption"}.
+     Photos keep their own shape (tall, wide or square) and are laid out in columns.
+     Add as many photos to an interest as you like; delete the empty {} placeholders you don't need. */
+  about: {
+    intro: [
+      "I’m an engineering student at Western University, studying Mechanical Engineering and Artificial Intelligence Systems Engineering.",
+      "Outside of class I’m usually working on race cars and combat robots, or out with a camera."
+    ],
+    portrait: {},  // a photo of you, e.g. {src:"images/kevin.jpg", alt:"Kevin Chang"}
+    // a few quick lines on what you are up to right now
+    now: [
+      ["Studying", "Mechanical and Artificial Intelligence Systems Engineering at Western University"],
+      ["Racing", "Rear suspension with Western Baja Racing"],
+      ["Building", "Combat robot weapons as mechanical weapons team lead for WE First’s Bot Brawl"]
+    ],
+    interests: [
+      { name: "Motorsports", text: "Formula 1, and the student race cars I help build.",
+        photos: [{}, {}, {}] },
+      { name: "Robotics", text: "Combat robots, and anything that moves under its own power.",
+        photos: [{}, {}] },
+      { name: "Photography", text: "Some of my favourite shots.",
+        photos: [{}, {}, {}, {}, {}, {}] },
+      { name: "Videography", text: "Stills from videos I’ve shot and edited.",
+        photos: [{}, {}, {}] }
+    ]
+  },
 
   skills: {
     Software: ["Python", "Java", "C++", "HTML", "CSS", "PHP", "OnShape", "SolidWorks", "MATLAB"],
