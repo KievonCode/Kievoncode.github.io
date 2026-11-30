@@ -44,10 +44,11 @@
   var CAR_DARK = 62, CAR_LIGHT = 212;  // car dot brightness, shadowed to lit
   var OUTLINE = 205;                   // brightness of dots on a part outline
   var EDGE = 28;                       // depth step (model units) that draws a dark gap
-  var ACCENT = [176, 112, 255];        // purple glow on the accent parts (front and rear wing endplates, halo, T-camera)
+  var ACCENT = [176, 112, 255];        // purple glow on the accent parts (front and rear wing endplates, T-camera)
   var GLOW = 7;                        // how many dots the purple fades over into the gray around it
   var CARBON = 0.8;                    // bare carbon parts (tyres, floor, suspension) are this much darker than white
-  var GLOWS = 8, FADES = 8;            // colour lookup table steps: purple glow strength, livery fade-in        // purple used on the accent parts (front and rear wing endplates, halo, T-camera)
+  var GLOWS = 8, FADES = 8;            // colour lookup table steps: purple glow strength, livery fade-in
+  var EDGE_TINT = 0.3;                 // faint purple on the car's outer outline (0 = white, 1 = full purple)
   var START_LEVEL = 0.3;               // car brightness with the name showing (dark gray)
   var MAX_CAR_DOTS = 30000;            // spacing opens up only if the car would need more dots than this
   var PITCH_HIGH = 15, PITCH_LOW = 3;  // camera elevation in degrees, top of page to revealed
@@ -176,7 +177,7 @@
     paint(part(poly([772, 282, 800, 287, 975, 240, 975, 212, 780, 232]), flat(100), 24, 772, 975, 287, 0.7), WHITE),
     paint(part(poly([860, 185, 900, 185, 905, 135, 868, 135]), flat(270), 252, 860, 905, 185), WHITE),
     part(seg(880, 135, 880, 70, 8), flat(255), 245, 874, 886, 137, 0.8),
-    accent(halo()),
+    halo(),
     // tyres
     tyre(435, 665, 205, 333),
     tyre(1545, 1775, 190, 340),
@@ -372,6 +373,7 @@
       var level = Math.round((v - BG_GRAY) / (255 - BG_GRAY) * (LEVELS - 1));
       if (level <= 0) continue; // same as the background dot underneath
       var g = 1 - dist[c] / GLOW; g = g <= 0 ? 0 : g * g * (3 - 2 * g); // smooth falloff around the accent parts
+      if (kind > 0 && silhouette(c)) g = Math.max(g, EDGE_TINT); // the outer outline carries a hint of purple
       var gi = Math.round(g * (GLOWS - 1));
       cells[n] = c; lv[n] = ((cellCol[c] * GLOWS + gi) * FADES + fi) * LEVELS + level; n++; // see the colour table in setupPixels
     }
@@ -449,6 +451,12 @@
   /* ---------- Drawing ---------- */
   // Outlines make the parts readable on a coarse grid:
   // -1 = just behind a nearer part (drawn dark), 1 = on a part's outline (drawn bright), 0 = interior.
+  // True for a dot on the car's outer outline: next to a grid cell the car doesn't cover.
+  function silhouette(c) {
+    var x = c % cols;
+    return (x > 0 && carV[c - 1] < 0) || (x < cols - 1 && carV[c + 1] < 0) ||
+      (c - cols >= 0 && carV[c - cols] < 0) || (c + cols < carV.length && carV[c + cols] < 0);
+  }
   function edgeKind(c) {
     var x = c % cols, near = zb[c] + EDGE, outline = false;
     var n = [x > 0 ? c - 1 : -1, x < cols - 1 ? c + 1 : -1, c - cols, c + cols < carV.length ? c + cols : -1];
