@@ -12,52 +12,6 @@ window.SITE = {
 
   projects: [
     {
-      id: "formula", nav: "Formula", title: "Western Formula Racing",
-      meta: "Mechanical Team Member",
-      tools: ["SolidWorks", "FEA", "Carbon fiber layup"],
-      // wide image at the top of the project page; "position" picks which part of the photo stays in the crop
-      cover: { src: "images/formula-chassis-assembly.jpg", alt: "Western Formula Racing car on its stand during chassis assembly", position: "50% 62%" },
-      summary: "CAD and analyze components using FEA in SolidWorks, manufactured carbon fiber components, performed pre competition checklists.",
-      sections: [
-        { heading: "Rear Wing Swan Mount", text: [
-          "The carbon fiber swan mount had catastrophically failed during the previous season, so the team replaced it with an aluminum mount temporarily. I was tasked with designing a new carbon fibermount that would be able to withstand the increased downforce of the new wing.",
-          "I worked in a team to research concepts, design a new mount in SolidWorks, and analyze using FEA."],
-          photos: [
-            { src: "images/formula-rear-wing-mount-cad.jpg", alt: "CAD assembly showing the rear wing swan mount on the car", caption: "Rear Wing Swan Mount - CAD Model" },
-            { src: "images/formula-rear-wing-fea-results.jpg", alt: "Stress simulation results for the rear wing swan mount with annotated arrows", caption: "Rear Wing Swan Mount - FEA Results" },
-            { src: "images/formula-rear-wing-temporary-aluminum-mount.jpg", alt: "Temporary aluminum mount supporting the rear wing on the car", caption: "Rear Wing Swan Mount - Temporary Aluminum Mount" }
-          ] },
-        { heading: "Carbon Aerodynamic Components", text: [
-          "I manufactured carbon aerodynamic components and assisted with the carbon layup process and sanding."],
-          photos: [
-            { src: "images/formula-carbon-aerodynamic-components.jpg", alt: "Carbon fiber aerodynamic components in the workshop during fabrication", caption: "Carbon aerodynamic components during fabrication" }
-          ] },
-        { heading: "Chassis Assembly", text: [
-          "I assembled components on the chassis, including drilling mounting holes, mounting the rear jack bar and installing electrical components inside the chassis."],
-          photos: [
-            { src: "images/formula-chassis-assembly.jpg", alt: "Formula race car chassis in the workshop during assembly", caption: "Formula car chassis during assembly" }
-          ] }
-      ],
-      photos: []
-    },
-    {
-      id: "baja", nav: "Baja", title: "Western Baja Racing",
-      meta: "Rear Suspension Team Member",
-      tools: ["SolidWorks", "3D splines", "In-context design"],
-      cover: { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through the Baja rear suspension assembly", position: "50% 45%" },
-      summary: "Researched and designed routing of brake lines, modeled routing in CAD in coordination with other subsystems.",
-      sections: [
-        { heading: "Brake Lines", text: [
-          "I was tasked with routing the front and rear brake lines from the master cylinders to the calipers. I first looked at our two previous cars to see where the brake lines were routed and what obstacles might be in the way. Then I made multiple revisions of 3d sketches in SolidWorks to find the optimal route.",
-          "I sketched each line path as a 3D spline in the assembly, then created the lines as an in-context part by sweeping along those paths."],
-          photos: [
-            { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through a Baja rear suspension assembly", caption: "Brake lines in the rear suspension assembly" },
-            { src: "images/baja-brake-lines-routing.png", alt: "CAD view showing the 3D spline path for Baja brake-line routing", caption: "Brake line spline routing path" }
-          ] }
-      ],
-      photos: []
-    },
-    {
       id: "botbrawl", nav: "Bot Brawl", title: "Bot Brawl",
       meta: "Mechanical Weapons Team Lead",
       tools: ["OnShape", "SolidWorks", "FEA", "Mass properties", "3D printing"],
@@ -93,6 +47,52 @@ window.SITE = {
             { src: "images/botbrawl-blade-fea-stress.png", alt: "Von Mises stress plot of the weapon blade with the highest stress near the corners of the hub cutout", caption: "Weapon Blade - FEA Stress Results" },
             { src: "images/botbrawl-pulley-fea-displacement-top.png", alt: "Top view displacement plot of the pulley ring and its drive tabs", caption: "Pulley - FEA Displacement Results (Top View)" },
             { src: "images/botbrawl-pulley-fea-displacement-side.png", alt: "Side view displacement plot of the pulley teeth with the belt loads shown", caption: "Pulley - FEA Displacement Results (Side View)" }
+          ] }
+      ],
+      photos: []
+    },
+    {
+      id: "baja", nav: "Baja", title: "Western Baja Racing",
+      meta: "Rear Suspension Team Member",
+      tools: ["SolidWorks", "3D splines", "In-context design"],
+      cover: { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through the Baja rear suspension assembly", position: "50% 45%" },
+      summary: "Researched and designed routing of brake lines, modeled routing in CAD in coordination with other subsystems.",
+      sections: [
+        { heading: "Brake Lines", text: [
+          "I was tasked with routing the front and rear brake lines from the master cylinders to the calipers. I first looked at our two previous cars to see where the brake lines were routed and what obstacles might be in the way. Then I made multiple revisions of 3d sketches in SolidWorks to find the optimal route.",
+          "I sketched each line path as a 3D spline in the assembly, then created the lines as an in-context part by sweeping along those paths."],
+          photos: [
+            { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through a Baja rear suspension assembly", caption: "Brake lines in the rear suspension assembly" },
+            { src: "images/baja-brake-lines-routing.png", alt: "CAD view showing the 3D spline path for Baja brake-line routing", caption: "Brake line spline routing path" }
+          ] }
+      ],
+      photos: []
+    },
+    {
+      id: "formula", nav: "Formula", title: "Western Formula Racing",
+      meta: "Mechanical Team Member",
+      tools: ["SolidWorks", "FEA", "Carbon fiber layup"],
+      // wide image at the top of the project page; "position" picks which part of the photo stays in the crop
+      cover: { src: "images/formula-chassis-assembly.jpg", alt: "Western Formula Racing car on its stand during chassis assembly", position: "50% 62%" },
+      summary: "CAD and analyze components using FEA in SolidWorks, manufactured carbon fiber components, performed pre competition checklists.",
+      sections: [
+        { heading: "Rear Wing Swan Mount", text: [
+          "The carbon fiber swan mount had catastrophically failed during the previous season, so the team replaced it with an aluminum mount temporarily. I was tasked with designing a new carbon fibermount that would be able to withstand the increased downforce of the new wing.",
+          "I worked in a team to research concepts, design a new mount in SolidWorks, and analyze using FEA."],
+          photos: [
+            { src: "images/formula-rear-wing-mount-cad.jpg", alt: "CAD assembly showing the rear wing swan mount on the car", caption: "Rear Wing Swan Mount - CAD Model" },
+            { src: "images/formula-rear-wing-fea-results.jpg", alt: "Stress simulation results for the rear wing swan mount with annotated arrows", caption: "Rear Wing Swan Mount - FEA Results" },
+            { src: "images/formula-rear-wing-temporary-aluminum-mount.jpg", alt: "Temporary aluminum mount supporting the rear wing on the car", caption: "Rear Wing Swan Mount - Temporary Aluminum Mount" }
+          ] },
+        { heading: "Carbon Aerodynamic Components", text: [
+          "I manufactured carbon aerodynamic components and assisted with the carbon layup process and sanding."],
+          photos: [
+            { src: "images/formula-carbon-aerodynamic-components.jpg", alt: "Carbon fiber aerodynamic components in the workshop during fabrication", caption: "Carbon aerodynamic components during fabrication" }
+          ] },
+        { heading: "Chassis Assembly", text: [
+          "I assembled components on the chassis, including drilling mounting holes, mounting the rear jack bar and installing electrical components inside the chassis."],
+          photos: [
+            { src: "images/formula-chassis-assembly.jpg", alt: "Formula race car chassis in the workshop during assembly", caption: "Formula car chassis during assembly" }
           ] }
       ],
       photos: []

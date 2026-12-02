@@ -127,7 +127,7 @@
       var c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
       var r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
       var aspect = canvas.width / canvas.height || 1.6, half = Math.min(FOV / 2, Math.atan(Math.tan(FOV / 2) * aspect));
-      return { c: c, d: r / Math.sin(half) * 0.8 };
+      return { c: c, d: r / Math.sin(half) * 0.86 };
     };
 
     function resize() {

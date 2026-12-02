@@ -128,6 +128,11 @@ h4{font-size:1.05rem}
 .project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3rem 2rem}
 .project-block h3,.project-block h4{margin-bottom:0}
 .project-block p{margin-bottom:.75rem;color:var(--muted)}
+/* the whole card opens the project: its Read more link stretches over the card */
+.project-block{position:relative}
+.project-block>a:last-child::after{content:"";position:absolute;inset:-.75rem}
+.project-block:hover h3,.project-block:hover h4{color:var(--accent-soft)}
+.project-block h3,.project-block h4{transition:color var(--fast)}
 @media (max-width:40rem){.project-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* location shown after the dates on the internship page */
