@@ -52,7 +52,9 @@ header.site{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:
    the header looks stretched upward and only the plain background shows, never the dots. */
 header.site::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:var(--bg);pointer-events:none}
 header.site .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 2rem;min-height:3.75rem}
-.brand{font:400 1.5rem var(--serif);color:var(--text);text-decoration:none}
+.brand{font:400 1.5rem var(--serif);color:var(--text);text-decoration:none;display:inline-flex;align-items:center;gap:.9rem}
+.brand-mark{display:block;width:2.25rem;height:2.25rem;flex:none;border:1px solid var(--line);border-radius:7px;transition:border-color var(--fast)}
+.brand:hover .brand-mark,.brand:focus-visible .brand-mark{border-color:var(--accent-dim)}
 .menu-toggle{display:none;font:500 .95rem var(--sans);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:0;padding:.35rem .9rem;cursor:pointer;transition:border-color var(--fast)}
 .menu-toggle:hover{border-color:var(--accent)}
 nav ul{list-style:none;margin:0;padding:0}
@@ -154,12 +156,17 @@ figcaption{color:var(--muted);font-size:.9rem;line-height:1.5;margin-top:.6rem}
 .portrait .ph{border-color:var(--accent-dim)}
 @media (max-width:40rem){.about-head{grid-template-columns:minmax(0,1fr)}.portrait{max-width:14rem}}
 .now dd{color:var(--text)}
-.interest .lead{margin-bottom:1.5rem}
-/* photos keep their own shape and flow down columns */
-.gallery{columns:3 15rem;column-gap:1rem}
-.gallery figure{break-inside:avoid;margin:0 0 1rem}
-.gallery img{aspect-ratio:auto;height:auto}
-.gallery .ph{aspect-ratio:4 / 3}
+.photo-gallery .lead{margin-bottom:1.75rem;max-width:var(--measure)}
+/* Gallery: main.js places each photo in the shortest of 2-3 columns (photos keep their own shape),
+   then blank spots continue every column and fade out under "More to come" (a gradient, by request). */
+.masonry{position:relative;display:flex;gap:1rem;align-items:flex-start;overflow:hidden}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:1rem}
+.masonry figure{margin:0}
+.masonry img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:initial}
+.masonry .ph.more{aspect-ratio:4 / 3;opacity:.7}
+.gallery-fade{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(to bottom,rgba(15,16,18,0),var(--bg) 78%);pointer-events:none}
+.gallery-fade p{margin:0 0 12%;font-family:var(--mono);font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 
 /* ---------- Resume ---------- */
 .soon{color:var(--muted)}
@@ -199,12 +206,16 @@ img.zoom{cursor:zoom-in}
 .viewer[open]{display:flex; align-items:center; justify-content:center}
 .viewer::backdrop{background:rgba(8,8,10,.92)}
 .viewer figure{margin:0; display:flex; flex-direction:column; align-items:center; gap:.75rem; max-width:100%; max-height:100%}
+/* the enlarged photo keeps its own shape and is as big as the screen allows, nothing cut off
+   (it opts out of the square, bordered thumbnail style that other figure images use) */
 .viewer img{
-  display:block; max-width:min(100%,1600px); max-height:calc(100vh - 7rem); width:auto; height:auto;
-  object-fit:contain; outline:1px solid var(--line);
+  display:block; width:auto; height:auto; max-width:100%;
+  max-height:calc(100vh - 2 * clamp(1rem,4vw,3rem) - 3rem);
+  max-height:calc(100dvh - 2 * clamp(1rem,4vw,3rem) - 3rem);
+  aspect-ratio:auto; object-fit:contain; border:0; outline:0; cursor:default;
   animation:viewer-in 180ms ease-out;
 }
-.viewer-caption{margin:0; max-width:var(--measure); font-family:var(--mono); font-size:.8rem; color:var(--muted); text-align:center}
+.viewer-caption{cursor:text;margin:0; max-width:var(--measure); font-family:var(--mono); font-size:.8rem; color:var(--muted); text-align:center}
 .viewer-close{
   position:absolute; top:1rem; right:1rem; padding:.35rem .7rem;
   font:inherit; font-family:var(--mono); font-size:.8rem; color:var(--text);

@@ -214,23 +214,48 @@ window.SITE = {
       "I’m an engineering student at Western University, studying Mechanical Engineering and Artificial Intelligence Systems Engineering.",
       "Outside of class I’m usually working on race cars and combat robots, or out with a camera."
     ],
-    portrait: {},  // a photo of you, e.g. {src:"images/kevin.jpg", alt:"Kevin Chang"}
+    // the photo of you beside the intro (cropped to a tall frame; "position" picks what stays in view)
+    portrait: { src: "images/gallery/jet-ski-ride.jpg", thumb: "images/gallery/thumbs/jet-ski-ride.jpg",
+      alt: "Kevin giving a thumbs up while riding a jet ski", position: "53% 50%" },
     // a few quick lines on what you are up to right now
     now: [
       ["Studying", "Mechanical and Artificial Intelligence Systems Engineering at Western University"],
       ["Racing", "Rear suspension with Western Baja Racing"],
       ["Building", "Combat robot weapons as mechanical weapons team lead for WE First’s Bot Brawl"]
     ],
-    interests: [
-      { name: "Motorsports", text: "Formula 1, and the student race cars I help build.",
-        photos: [{}, {}, {}] },
-      { name: "Robotics", text: "Combat robots, and anything that moves under its own power.",
-        photos: [{}, {}] },
-      { name: "Photography", text: "Some of my favourite shots.",
-        photos: [{}, {}, {}, {}, {}, {}] },
-      { name: "Videography", text: "Stills from videos I’ve shot and edited.",
-        photos: [{}, {}, {}] }
-    ]
+    // Photo gallery at the bottom of the About page.
+    // To add a photo: put the file in images/gallery/ and add a line below, e.g.
+    //   {src:"images/gallery/name.jpg", alt:"What it shows", caption:"Optional caption"}
+    // Any size or shape works: each photo keeps its own shape, and clicking it opens "src"
+    // at full resolution. "thumb" (optional) is a smaller copy shown in the grid so the page
+    // loads quickly; without it the full file is shown in the grid too. An empty {} shows a
+    // blank spot.
+    gallery: {
+      heading: "Gallery",
+      text: [
+        "When I’m not working on cars or robots, I love travelling, taking photos of cars, and spending time with my friends. Here are some of my favourite moments."
+      ],
+      photos: [
+        { src: "images/gallery/river-town-dusk.jpg", thumb: "images/gallery/thumbs/river-town-dusk.jpg", alt: "Looking down from the castle at the Latrán riverside and the Vltava weir below the castle at dusk", caption: "Český Krumlov – Latrán" },
+        { src: "images/gallery/purple-porsche-964-rooftop.jpg", thumb: "images/gallery/thumbs/purple-porsche-964-rooftop.jpg", alt: "A purple Porsche 964 on a rooftop with city towers behind it", caption: "Porsche 964 at the Vaulture in Yorkdale, Toronto" },
+        { src: "images/gallery/friends-jet-ski-dock.jpg", thumb: "images/gallery/thumbs/friends-jet-ski-dock.jpg", alt: "Kevin and two friends in life jackets on a jet ski dock", caption: "Me and my friends in Cancún, México" },
+        { src: "images/gallery/monaco-hairpin.jpg", thumb: "images/gallery/thumbs/monaco-hairpin.jpg", alt: "Looking down on the Monaco hairpin corner with a yellow Porsche driving through", caption: "Fairmont Hairpin, Monaco" },
+        { src: "images/gallery/porsche-gt3-rs-showroom-purple.jpg", thumb: "images/gallery/thumbs/porsche-gt3-rs-showroom-purple.jpg", alt: "A purple Porsche 911 GT3 RS in a showroom, framed by palm leaves", caption: "Porsche 911 GT3 RS at Porsche London" },
+        { src: "images/gallery/castle-tower-street.jpg", thumb: "images/gallery/thumbs/castle-tower-street.jpg", alt: "The painted tower of Český Krumlov Castle seen between buildings on a narrow street", caption: "Český Krumlov – Castle Tower" },
+        { src: "images/gallery/blue-bmw-e46-m3-side.jpg", thumb: "images/gallery/thumbs/blue-bmw-e46-m3-side.jpg", alt: "Side profile of a blue BMW E46 M3 on a rooftop parking deck", caption: "BMW E46 M3 at the Vaulture in Yorkdale, Toronto" },
+        { src: "images/gallery/purple-dodge-charger.jpg", thumb: "images/gallery/thumbs/purple-dodge-charger.jpg", alt: "A purple widebody Dodge Charger Super Bee in a parking lot at golden hour", caption: "Dodge Super Bee in Burlington, Ontario" },
+        { src: "images/gallery/suv-mountain-pass.jpg", thumb: "images/gallery/thumbs/suv-mountain-pass.jpg", alt: "A black Toyota RAV4 parked on a gravel lot below snowy mountains", caption: "Toyota RAV4 at Loveland Pass, Colorado" },
+        { src: "images/gallery/porsche-gt3-rs-rear.jpg", thumb: "images/gallery/thumbs/porsche-gt3-rs-rear.jpg", alt: "Rear view of a white Porsche 911 GT3 RS in a showroom", caption: "Weissach Porsche 911 GT3 RS at Porsche London" },
+        { src: "images/gallery/bridge-sunset.jpg", thumb: "images/gallery/thumbs/bridge-sunset.jpg", alt: "Sitting on the steel arches of the Hackerbrücke over the rail tracks at sunset", caption: "Hackerbrücke, Munich" },
+        { src: "images/gallery/white-porsche-911-sunset.jpg", thumb: "images/gallery/thumbs/white-porsche-911-sunset.jpg", alt: "A white Porsche 911 in a parking lot at sunset", caption: "Porsche 911 in Burlington, Ontario" },
+        { src: "images/gallery/road-trip-highway.jpg", thumb: "images/gallery/thumbs/road-trip-highway.jpg", alt: "A highway through dry hills, seen through the windshield on a road trip", caption: "Denver, Colorado" },
+        { src: "images/gallery/red-nsx-car-meet.jpg", thumb: "images/gallery/thumbs/red-nsx-car-meet.jpg", alt: "A red Honda NSX at a car meet outside the Kodawari Collective shop", caption: "Honda NSX at Kodawari Collective, Mississauga, Ontario" },
+        { src: "images/gallery/red-bmw-m5-showroom.jpg", thumb: "images/gallery/thumbs/red-bmw-m5-showroom.jpg", alt: "A red BMW M5 on display at BMW Welt", caption: "BMW M5 at BMW Welt, Munich, Germany" },
+        { src: "images/gallery/porsche-showroom-gt3-rs.jpg", thumb: "images/gallery/thumbs/porsche-showroom-gt3-rs.jpg", alt: "A white Porsche 911 GT3 RS among other cars in a showroom", caption: "Weissach Porsche 911 GT3 RS at Porsche London" },
+        { src: "images/gallery/blue-bmw-m3-car-meet.jpg", thumb: "images/gallery/thumbs/blue-bmw-m3-car-meet.jpg", alt: "A lowered blue BMW F80 M3 at a car meet", caption: "Blue F80 M3 at Kodawari Collective, Mississauga, Ontario" }
+      ],
+      more: "More to come"   // the faded row of blank spots under the photos; "" hides it
+    }
   },
 
   skills: {

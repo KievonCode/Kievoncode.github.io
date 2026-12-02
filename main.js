@@ -61,7 +61,9 @@
     internNav.item,
     h("li", {}, h("a", { href: "resume.html", "aria-current": cur("resume") }, "Resume")),
     h("li", {}, h("a", { href: "about.html", "aria-current": cur("about") }, "About"))));
-  document.getElementById("site-header").append(wrap(h("a", { class: "brand", href: "index.html" }, S.name), toggle, nav));
+  // top-left: the KC logo, then the name
+  document.getElementById("site-header").append(wrap(h("a", { class: "brand", href: "index.html" },
+    h("img", { class: "brand-mark", src: "logo.svg", alt: "", width: "36", height: "36" }), S.name), toggle, nav));
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
@@ -184,28 +186,68 @@
       p ? projectBody(p) : "",
       back("internships")));
   } else if (page === "about") {
-    // About: intro with a portrait, what I'm up to now, then a photo gallery for each interest.
-    const A = S.about || {};
+    // About: intro with a portrait, what I'm up to now, then one photo gallery.
+    const A = S.about || {}, G = A.gallery || {};
     document.title = "About | " + S.name;
-    // empty placeholders alternate shapes so the gallery reads as one before photos are added
-    const SHAPES = ["4 / 3", "3 / 4", "1 / 1", "3 / 2"];
-    const tile = (p, i) => h("figure", {},
-      p.src ? h("img", { src: p.src, alt: p.alt || "", loading: "lazy" })
-        : h("div", { class: "ph", "aria-hidden": "true", style: "aspect-ratio:" + SHAPES[i % SHAPES.length] }),
+    // empty spots alternate shapes so the gallery reads as one before photos are added
+    const SHAPES = [[4, 3], [3, 4], [1, 1], [3, 2]];
+    const tile = (p, i) => h("figure", { "data-i": String(i) },
+      p.src ? h("img", { src: p.thumb || p.src, "data-full": p.src, alt: p.alt || "", "data-i": String(i) })
+        : h("div", { class: "ph", "aria-hidden": "true", style: "aspect-ratio:" + SHAPES[i % SHAPES.length].join(" / ") }),
       p.caption ? h("figcaption", {}, p.caption) : "");
+
+    // Gallery layout: photos keep their own shape and go, in order, into whichever column is
+    // shortest so the columns stay even. Blank "more to come" spots then continue every column
+    // and fade out a little below the lowest photo.
+    const box = h("div", { class: "gallery masonry" });
+    const figs = (G.photos || []).map(tile);
+    const fade = h("div", { class: "gallery-fade" }, G.more ? h("p", {}, G.more) : "");
+    let lastKey = "";
+    const layout = () => {
+      const W = box.clientWidth; if (!W) return;
+      const n = W >= 720 ? 3 : W >= 360 ? 2 : 1, gap = 16, colW = (W - gap * (n - 1)) / n;
+      const ratio = (f) => {
+        const img = f.querySelector("img");
+        if (img) return img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.75;
+        const [a, b] = SHAPES[+f.dataset.i % SHAPES.length]; return b / a;
+      };
+      const key = n + ":" + figs.map((f) => ratio(f).toFixed(3)).join(",") + ":" + Math.round(colW);
+      if (key === lastKey) return; lastKey = key;
+      const cols = Array.from({ length: n }, () => ({ el: h("div", { class: "mcol" }), y: 0 }));
+      figs.forEach((f) => {
+        const c = cols.reduce((a, b) => (b.y < a.y - 1 ? b : a));
+        c.el.append(f); c.y += colW * ratio(f) + (f.querySelector("figcaption") ? 30 : 0) + gap;
+      });
+      box.replaceChildren(...cols.map((c) => c.el));
+      if (!G.more) return;
+      // where the photos end, then enough blank spots under every column to fade through
+      const real = Math.max(0, ...figs.map((f) => f.offsetTop + f.offsetHeight));
+      const spot = colW * 0.75 + gap;
+      cols.forEach((c) => {
+        let y = c.el.offsetHeight;
+        while (y < real + spot * 2) { c.el.append(h("div", { class: "ph more", "aria-hidden": "true" })); y += spot; }
+      });
+      box.style.height = Math.round(real + spot * 1.7) + "px";
+      fade.style.top = Math.round(real + 8) + "px";
+      box.append(fade);
+    };
+    figs.forEach((f) => { const img = f.querySelector("img"); if (img) img.addEventListener("load", layout); });
+    if ("ResizeObserver" in window) new ResizeObserver(layout).observe(box); else window.addEventListener("resize", layout);
     const portrait = A.portrait || {};
     app.append(wrap(
       h("div", { class: "page-head about-head" },
         h("div", { class: "about-intro" }, h("h1", {}, "About"),
           ...(A.intro || []).map((t, i) => h("p", { class: i ? "" : "lead" }, t))),
         h("figure", { class: "portrait" },
-          portrait.src ? h("img", { src: portrait.src, alt: portrait.alt || S.name }) : h("div", { class: "ph", "aria-hidden": "true" }))),
+          portrait.src ? h("img", { src: portrait.thumb || portrait.src, "data-full": portrait.src, alt: portrait.alt || S.name,
+            style: portrait.position ? "object-position:" + portrait.position : null }) : h("div", { class: "ph", "aria-hidden": "true" }))),
       (A.now || []).length ? section("Right now", h("dl", { class: "skills now" },
         A.now.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]))) : "",
-      ...(A.interests || []).map((x) => h("section", { class: "interest" },
-        h("h2", {}, x.name),
-        x.text ? h("p", { class: "lead" }, x.text) : "",
-        (x.photos || []).length ? h("div", { class: "gallery" }, x.photos.map(tile)) : ""))));
+      G.photos ? h("section", { class: "photo-gallery" },
+        h("h2", {}, G.heading || "Gallery"),
+        ...(G.text || []).map((t) => h("p", { class: "lead" }, t)),
+        box) : ""));
+    layout();
   } else if (page === "resume") {
     // The resume, word for word as in the PDF.
     document.title = "Resume | " + S.name;
@@ -321,7 +363,8 @@
   if (app.querySelector("figure.model")) document.body.append(h("script", { src: "model-viewer.js" }));
 
   /* ---------- Image viewer: click a photo on any page to see it bigger ---------- */
-  // Click anywhere or press Escape to close. Images inside links keep going to their link.
+  // Click the dark area around the photo, Close, or press Escape to close; clicking the photo keeps it open.
+  // Images inside links keep going to their link.
   // When the photo is one of a group (the photos of a section, or a gallery), previous and
   // next buttons step through the group; the arrow keys and swiping do the same.
   const viewer = h("dialog", { class: "viewer", "aria-label": "Image viewer" });
@@ -333,11 +376,11 @@
   viewer.append(h("figure", {}, big, caption), prevBtn, nextBtn, count, h("button", { type: "button", class: "viewer-close", autofocus: "autofocus" }, "Close"));
   document.body.append(viewer);
   const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a") && img.complete && img.naturalWidth;
-  let group = [], at = 0;
+  let group = [], at = 0, aim = 0;
   const show = (i) => {
-    at = i;
+    at = i; aim = i;
     const img = group[i], fig = img.closest("figure"), cap = fig && fig.querySelector("figcaption");
-    big.src = img.currentSrc || img.src;
+    big.src = img.dataset.full || img.currentSrc || img.src; // the full-resolution file where there is one
     big.alt = img.alt;
     caption.textContent = cap ? cap.textContent : img.alt;
     caption.hidden = !caption.textContent;
@@ -348,10 +391,12 @@
   };
   // stepping slides the photo out to one side and the next one in from the other
   const frame = big.parentNode;
-  let turn = 0;
+  let turn = 0; // aim (above) is the photo the latest click is heading to, so quick clicks add up
   const step = (d) => {
-    const i = at + d;
+    const i = aim + d;
     if (i < 0 || i >= group.length) return;
+    aim = i;
+    prevBtn.hidden = i === 0; nextBtn.hidden = i === group.length - 1; // update the arrows right away
     const still = !frame.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (still) return show(i);
     const mine = ++turn, shift = 60;
@@ -361,7 +406,9 @@
       if (mine !== turn) return;
       show(i);
       // wait for the next photo to be ready so it slides in whole, not half-loaded
-      const ready = big.decode ? big.decode().catch(() => {}) : Promise.resolve();
+      // (give up waiting after 1.5 s so a slow file can never leave the photo invisible)
+      const ready = Promise.race([big.decode ? big.decode().catch(() => {}) : Promise.resolve(),
+        new Promise((r) => setTimeout(r, 1500))]);
       ready.then(() => {
         if (mine !== turn) return;
         frame.getAnimations().forEach((a) => a.cancel());
@@ -375,6 +422,8 @@
     if (!zoomable(img)) return;
     const set = img.closest(".photos, .gallery");
     group = set ? [...set.querySelectorAll("img")].filter((x) => !x.closest("a")) : [img];
+    // photos in the About gallery are spread over columns: step through them in their listed order
+    group.sort((a, b) => (+a.dataset.i || 0) - (+b.dataset.i || 0));
     turn++; if (frame.getAnimations) frame.getAnimations().forEach((a) => a.cancel()); // no half-finished slide left over
     show(Math.max(0, group.indexOf(img)));
     if (viewer.showModal) viewer.showModal(); else viewer.setAttribute("open", "");
@@ -394,8 +443,9 @@
     const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) > 50) { swiped = true; step(dx < 0 ? 1 : -1); }
   });
-  viewer.addEventListener("click", () => {
+  viewer.addEventListener("click", (e) => {
     if (swiped) { swiped = false; return; } // a swipe is not a click to close
+    if (e.target === big || e.target === caption) return; // clicking the photo itself keeps it open
     viewer.close ? viewer.close() : viewer.removeAttribute("open");
   });
   viewer.addEventListener("close", () => document.documentElement.classList.remove("viewing"));
