@@ -102,10 +102,26 @@
     const m = x.org.match(/^(.*?)\s*\(([^)]+)\)$/);
     return m ? [m[1], m[2]] : [x.org, x.location || ""];
   };
+  // A 3D model with an explode slider (data.js section "model"); model-viewer.js draws it.
+  const model = (m) => {
+    const id = "explode-" + m.src.replace(/\W+/g, "-");
+    return h("figure", { class: "model", "data-src": m.src },
+      h("div", { class: "model-stage" },
+        h("canvas", { tabindex: "0", role: "img", "aria-label": (m.alt || "3D model") + ". Drag or use the arrow keys to turn it." }),
+        h("p", { class: "model-hint", "aria-hidden": "true" }, "Drag to rotate")),
+      h("div", { class: "model-controls" },
+        h("label", { for: id }, "Assembled"),
+        h("input", { type: "range", id, min: "0", max: "1000", value: "0", "aria-label": "Explode the assembly" }),
+        h("span", { "aria-hidden": "true" }, "Exploded"),
+        h("button", { type: "button", class: "model-reset" }, "Reset")),
+      m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
+      m.caption ? h("figcaption", {}, m.caption) : "");
+  };
   const projectBody = (p) => h("div", { class: "project-sections" }, p.sections.map((s, i) => {
     const ph = sectionPhotos(p, s, i);
     return h("section", {}, h("h2", {}, s.heading),
       ...(s.text || []).map((t) => h("p", {}, t)), s.bullets ? list(s.bullets) : "",
+      s.model ? model(s.model) : "",
       ph.length ? photos(ph) : "");
   }));
   // Resume entries laid out like the PDF: two lines, each with text on the left and right.
@@ -299,4 +315,33 @@
     }
     spy();
   }
+
+  // 3D models: load the viewer only on pages that have one
+  if (app.querySelector("figure.model")) document.body.append(h("script", { src: "model-viewer.js" }));
+
+  /* ---------- Image viewer: click a photo on any page to see it bigger ---------- */
+  // Click anywhere or press Escape to close. Images inside links keep going to their link.
+  const viewer = h("dialog", { class: "viewer", "aria-label": "Image viewer" });
+  const big = h("img", { alt: "" });
+  const caption = h("p", { class: "viewer-caption" });
+  viewer.append(h("figure", {}, big, caption), h("button", { type: "button", class: "viewer-close" }, "Close"));
+  document.body.append(viewer);
+  const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a") && img.complete && img.naturalWidth;
+  app.addEventListener("click", (e) => {
+    const img = e.target;
+    if (!zoomable(img)) return;
+    const fig = img.closest("figure"), cap = fig && fig.querySelector("figcaption");
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt;
+    caption.textContent = cap ? cap.textContent : img.alt;
+    caption.hidden = !caption.textContent;
+    if (viewer.showModal) viewer.showModal(); else viewer.setAttribute("open", "");
+    document.documentElement.classList.add("viewing");
+  });
+  viewer.addEventListener("click", () => (viewer.close ? viewer.close() : viewer.removeAttribute("open")));
+  viewer.addEventListener("close", () => document.documentElement.classList.remove("viewing"));
+  // mark zoomable photos so the cursor shows they can be opened
+  new MutationObserver(() => mark()).observe(app, { childList: true, subtree: true });
+  const mark = () => app.querySelectorAll("img").forEach((img) => { if (!img.closest("a")) img.classList.add("zoom"); });
+  mark();
 })();

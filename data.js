@@ -60,9 +60,9 @@ window.SITE = {
     {
       id: "botbrawl", nav: "Bot Brawl", title: "Bot Brawl",
       meta: "Mechanical Weapons Team Lead",
-      tools: ["OnShape", "Mass properties", "3D printing"],
-      cover: { src: "images/botbrawl-blade-prototype.jpg", alt: "3D-printed asymmetric spinner blade prototype", position: "40% 50%" },
-      summary: "Developed an asymmetrical horizontal spinner weapon blade concept, testing the balance with a 3D printed prototype, taught team members the general concepts behind designing combat robot parts.",
+      tools: ["OnShape", "SolidWorks", "FEA", "Mass properties", "3D printing"],
+      cover: { src: "images/botbrawl-robot-cad.png", alt: "CAD model of the team's combat robot with the horizontal spinner weapon at the front", position: "50% 50%" },
+      summary: "Developed an asymmetrical horizontal spinner weapon blade and a modular weapon mount for quick blade swaps and pulley ratio changes, analyzed the blade and pulley using FEA, tested balance with a 3D printed prototype, taught team members the general concepts behind designing combat robot parts.",
       sections: [
         { heading: "My Role", text: [
           "I am the mechanical weapons team lead for WE First's Bot Brawl. This is the first year that the team is running, so I am responsible for doing the appropriate research and teaching the team members."],
@@ -78,6 +78,21 @@ window.SITE = {
             { src: "images/botbrawl-blade-prototype.jpg", alt: "3D-printed black asymmetric spinner blade prototype on a table", caption: "3D-printed asymmetric blade prototype" },
             { src: "images/botbrawl-blade-design.png", alt: "Dimensioned CAD sketch of the asymmetric spinner blade", caption: "Dimensioned blade design sketch" },
             { src: "images/botbrawl-blade-prototype-sketch-2.png", alt: "Dimensioned second sketch of the asymmetric spinner blade with angle, radius, and diameter callouts", caption: "Second asymmetric blade prototype sketch" }
+          ] },
+        { heading: "Modular Weapon Mount", text: [
+          "The weapon blade and pulley need to be easy to swap between matches, whether a blade is damaged or the team wants to change the pulley ratio. I led the development of a two-part hub mount, where the blade is clamped between a top and bottom hub with two screws, the pulley fits onto the bottom hub, and the hub spins on a bearing at each end.",
+          "I modeled the mount in OnShape and analyzed the weapon blade and pulley using FEA in SolidWorks, checking the stress in the blade during a hit and how much the pulley deflects under load."],
+          // 3D view: models/weapon-mount.json is made from the OnShape STEP export (see model-viewer.js)
+          model: {
+            src: "models/weapon-mount.json",
+            alt: "3D model of the weapon mount prototype",
+            caption: "Weapon mount prototype - drag to rotate, slide to explode the assembly",
+            parts: [["Top and bottom hubs", "mount"], ["Bearings", "bearing"], ["#6-32 screws", "screw"], ["Weapon blade", "blade"], ["Pulley", "pulley"]]
+          },
+          photos: [
+            { src: "images/botbrawl-blade-fea-stress.png", alt: "Von Mises stress plot of the weapon blade with the highest stress near the corners of the hub cutout", caption: "Weapon Blade - FEA Stress Results" },
+            { src: "images/botbrawl-pulley-fea-displacement-top.png", alt: "Top view displacement plot of the pulley ring and its drive tabs", caption: "Pulley - FEA Displacement Results (Top View)" },
+            { src: "images/botbrawl-pulley-fea-displacement-side.png", alt: "Side view displacement plot of the pulley teeth with the belt loads shown", caption: "Pulley - FEA Displacement Results (Side View)" }
           ] }
       ],
       photos: []
