@@ -154,7 +154,8 @@ window.SITE = {
     { title: "Mechanical Weapons Team Lead", org: "WE First – Bot Brawl", location: "London, ON", dates: "November 2026 – Present", page: "botbrawl",
       bullets: [
         "Designed multiple asymmetric horizontal spinner weapon blade concepts, balancing the center of mass to maintain stability; tested balance with 3D-printed prototypes",
-        "Led the development of a two-part hub mount for the weapon blade and pulley, allowing for quick blade swaps and adjustment to pulley ratios",
+        "Led the development of a two-part hub mount for the weapon blade and pulley, allowing for quick blade swaps and adjustment to pulley ratios; performed FEA to find potential weak points and analyze performance during impacts",
+        "Developed carbon fiber nylon pulley, allowing for belt slip to protect electronic components during a hard impact",
         "Taught team members general concepts of developing combat robot weapons, including gyroscopic effects, reusability of parts, bite angle, and asymmetry"] },
     { title: "Rear Suspension Team Member", org: "Western Baja Racing", location: "London, ON", dates: "October 2026 – Present", page: "baja",
       bullets: [
