@@ -193,7 +193,7 @@ img.zoom{cursor:zoom-in}
 .viewing{overflow:hidden}
 .viewer{
   position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
-  margin:0; padding:clamp(1rem,4vw,3rem); border:0; background:transparent; color:var(--text);
+  margin:0; padding:clamp(1rem,4vw,3rem) clamp(3.75rem,6vw,5.5rem); border:0; background:transparent; color:var(--text);
   cursor:zoom-out;
 }
 .viewer[open]{display:flex; align-items:center; justify-content:center}
@@ -211,6 +211,21 @@ img.zoom{cursor:zoom-in}
   background:var(--surface); border:1px solid var(--line); border-radius:4px; cursor:pointer;
 }
 .viewer-close:hover,.viewer-close:focus-visible{border-color:var(--accent); color:var(--accent-soft)}
+/* previous / next: chevrons drawn with two borders of a turned square */
+.viewer-step{
+  position:absolute; top:50%; width:2.75rem; height:2.75rem; margin-top:-1.375rem; padding:0;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--surface); border:1px solid var(--line); border-radius:50%; color:var(--text); cursor:pointer;
+}
+.viewer-step[hidden]{display:none}
+.viewer-step.prev{left:clamp(.5rem,2vw,1.5rem)}
+.viewer-step.next{right:clamp(.5rem,2vw,1.5rem)}
+.viewer-step span{width:.6rem; height:.6rem; border-top:2px solid currentColor; border-left:2px solid currentColor}
+.viewer-step.prev span{transform:translateX(.12rem) rotate(-45deg)}
+.viewer-step.next span{transform:translateX(-.12rem) rotate(135deg)}
+.viewer-step:hover,.viewer-step:focus-visible{border-color:var(--accent); color:var(--accent-soft)}
+.viewer-count{position:absolute; top:1.35rem; left:1.25rem; margin:0; font-family:var(--mono); font-size:.8rem; color:var(--muted)}
+.viewer-count[hidden]{display:none}
 @keyframes viewer-in{from{opacity:0; transform:scale(.97)}to{opacity:1; transform:none}}
 @media (prefers-reduced-motion: reduce){.viewer img{animation:none}}
 

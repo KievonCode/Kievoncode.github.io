@@ -321,24 +321,82 @@
 
   /* ---------- Image viewer: click a photo on any page to see it bigger ---------- */
   // Click anywhere or press Escape to close. Images inside links keep going to their link.
+  // When the photo is one of a group (the photos of a section, or a gallery), previous and
+  // next buttons step through the group; the arrow keys and swiping do the same.
   const viewer = h("dialog", { class: "viewer", "aria-label": "Image viewer" });
   const big = h("img", { alt: "" });
   const caption = h("p", { class: "viewer-caption" });
-  viewer.append(h("figure", {}, big, caption), h("button", { type: "button", class: "viewer-close" }, "Close"));
+  const count = h("p", { class: "viewer-count" });
+  const stepBtn = (cls, label) => h("button", { type: "button", class: "viewer-step " + cls, "aria-label": label }, h("span", { "aria-hidden": "true" }));
+  const prevBtn = stepBtn("prev", "Previous image"), nextBtn = stepBtn("next", "Next image");
+  viewer.append(h("figure", {}, big, caption), prevBtn, nextBtn, count, h("button", { type: "button", class: "viewer-close", autofocus: "autofocus" }, "Close"));
   document.body.append(viewer);
   const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a") && img.complete && img.naturalWidth;
-  app.addEventListener("click", (e) => {
-    const img = e.target;
-    if (!zoomable(img)) return;
-    const fig = img.closest("figure"), cap = fig && fig.querySelector("figcaption");
+  let group = [], at = 0;
+  const show = (i) => {
+    at = i;
+    const img = group[i], fig = img.closest("figure"), cap = fig && fig.querySelector("figcaption");
     big.src = img.currentSrc || img.src;
     big.alt = img.alt;
     caption.textContent = cap ? cap.textContent : img.alt;
     caption.hidden = !caption.textContent;
+    prevBtn.hidden = i === 0;
+    nextBtn.hidden = i === group.length - 1;
+    count.hidden = group.length < 2;
+    count.textContent = (i + 1) + " / " + group.length;
+  };
+  // stepping slides the photo out to one side and the next one in from the other
+  const frame = big.parentNode;
+  let turn = 0;
+  const step = (d) => {
+    const i = at + d;
+    if (i < 0 || i >= group.length) return;
+    const still = !frame.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (still) return show(i);
+    const mine = ++turn, shift = 60;
+    frame.getAnimations().forEach((a) => a.cancel());
+    frame.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-d * shift}px)`, opacity: 0 }],
+      { duration: 160, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).finished.then(() => {
+      if (mine !== turn) return;
+      show(i);
+      // wait for the next photo to be ready so it slides in whole, not half-loaded
+      const ready = big.decode ? big.decode().catch(() => {}) : Promise.resolve();
+      ready.then(() => {
+        if (mine !== turn) return;
+        frame.getAnimations().forEach((a) => a.cancel());
+        frame.animate([{ transform: `translateX(${d * shift}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+          { duration: 240, easing: "cubic-bezier(0,0,.2,1)" });
+      });
+    }).catch(() => {});
+  };
+  app.addEventListener("click", (e) => {
+    const img = e.target;
+    if (!zoomable(img)) return;
+    const set = img.closest(".photos, .gallery");
+    group = set ? [...set.querySelectorAll("img")].filter((x) => !x.closest("a")) : [img];
+    turn++; if (frame.getAnimations) frame.getAnimations().forEach((a) => a.cancel()); // no half-finished slide left over
+    show(Math.max(0, group.indexOf(img)));
     if (viewer.showModal) viewer.showModal(); else viewer.setAttribute("open", "");
     document.documentElement.classList.add("viewing");
   });
-  viewer.addEventListener("click", () => (viewer.close ? viewer.close() : viewer.removeAttribute("open")));
+  prevBtn.addEventListener("click", (e) => { e.stopPropagation(); step(-1); });
+  nextBtn.addEventListener("click", (e) => { e.stopPropagation(); step(1); });
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+  });
+  // swipe sideways on a phone
+  let sx = null, swiped = false;
+  viewer.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; swiped = false; }, { passive: true });
+  viewer.addEventListener("touchend", (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 50) { swiped = true; step(dx < 0 ? 1 : -1); }
+  });
+  viewer.addEventListener("click", () => {
+    if (swiped) { swiped = false; return; } // a swipe is not a click to close
+    viewer.close ? viewer.close() : viewer.removeAttribute("open");
+  });
   viewer.addEventListener("close", () => document.documentElement.classList.remove("viewing"));
   // mark zoomable photos so the cursor shows they can be opened
   new MutationObserver(() => mark()).observe(app, { childList: true, subtree: true });
