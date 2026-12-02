@@ -16,7 +16,7 @@ window.SITE = {
       meta: "Mechanical Weapons Team Lead",
       tools: ["OnShape", "SolidWorks", "FEA", "Mass properties", "3D printing"],
       cover: { src: "images/botbrawl-robot-cad.png", alt: "CAD model of the team's combat robot with the horizontal spinner weapon at the front", position: "50% 50%" },
-      summary: "Developed an asymmetrical horizontal spinner weapon blade and a modular weapon mount for quick blade swaps and pulley ratio changes, analyzed the blade and pulley using FEA, tested balance with a 3D printed prototype, taught team members the general concepts behind designing combat robot parts.",
+      summary: "Developed asymmetrical horizontal spinner weapon blades and a modular weapon mount for quick blade swaps and pulley ratio changes, analyzed the blade and pulley using FEA, tested balance with 3D printed prototypes, taught team members the general concepts behind designing combat robot parts.",
       sections: [
         { heading: "My Role", text: [
           "I am the mechanical weapons team lead for WE First's Bot Brawl. This is the first year that the team is running, so I am responsible for doing the appropriate research and teaching the team members."],
@@ -25,9 +25,9 @@ window.SITE = {
           "I teach team members the general concepts behind developing combat robot weapons:"],
           bullets: ["Gyroscopic effects", "Reusability of parts", "Bite angle", "Material selection"],
           photos: [] },
-        { heading: "Asymmetric Weapon Blade", text: [
+        { heading: "Asymmetric Weapon Blades", text: [
           "There are many benefits to using an asymmetric weapon blade rather than a symmetrical blade, however it introduces new design challenges. An asymmetric blade increases weapon bite and results in harder hits, however it wears unevenly and is difficult to balance.",
-          "I modeled an asymmetric blade in OnShape, using mass tools to align the center of mass with the rotation axis, and tested the balance with a 3D printed prototype."],
+          "I modeled multiple asymmetric blades in OnShape, using mass tools to align the center of mass with the rotation axis, and tested the balance with 3D printed prototypes."],
           photos: [
             { src: "images/botbrawl-blade-prototype.jpg", alt: "3D-printed black asymmetric spinner blade prototype on a table", caption: "3D-printed asymmetric blade prototype" },
             { src: "images/botbrawl-blade-design.png", alt: "Dimensioned CAD sketch of the asymmetric spinner blade", caption: "Dimensioned blade design sketch" },
@@ -35,7 +35,8 @@ window.SITE = {
           ] },
         { heading: "Modular Weapon Mount", text: [
           "The weapon blade and pulley need to be easy to swap between matches, whether a blade is damaged or the team wants to change the pulley ratio. I led the development of a two-part hub mount, where the blade is clamped between a top and bottom hub with two screws, the pulley fits onto the bottom hub, and the hub spins on a bearing at each end.",
-          "I modeled the mount in OnShape and analyzed the weapon blade and pulley using FEA in SolidWorks, checking the stress in the blade during a hit and how much the pulley deflects under load."],
+          "The blade will be made from S7 tool steel, with the top and bottom hubs machined from aluminum and the pulley made from carbon fiber nylon. The pulley is intentionally the weakest point in the weapon system, which reduces the chances of damaging parts that are difficult to machine, such as the top hub, and if the pulley breaks we can just 3D print a replacement.",
+          "I modeled the mount in OnShape and analyzed the weapon blade and pulley using linear static FEA studies in SolidWorks, which let me see both the stress and displacement of each part in one study."],
           // 3D view: models/weapon-mount.json is made from the OnShape STEP export (see model-viewer.js)
           model: {
             src: "models/weapon-mount.json",
@@ -43,10 +44,13 @@ window.SITE = {
             caption: "Weapon mount prototype - drag to rotate, slide to explode the assembly",
             parts: [["Top and bottom hubs", "mount"], ["Bearings", "bearing"], ["#6-32 screws", "screw"], ["Weapon blade", "blade"], ["Pulley", "pulley"]]
           },
+          // shown under the 3D view, above the FEA images
+          textAfter: [
+            "For the pulley, I applied the torque from a 20 kN blade hit at 96 mm (about 1920 N·m) to the half of the teeth that the belt wraps around, along with the centrifugal load from spinning at 1100 rad/s. The peak stress was about 1.86 GPa at the key slots, far above the roughly 65 MPa yield strength of carbon fiber nylon, with a maximum displacement of about 1.65 mm, while the stress from spinning alone was negligible. In a real hit, the belt slips long before that torque reaches the pulley, which prevents damage to the motor and other components in the weapon drive."],
           photos: [
-            { src: "images/botbrawl-blade-fea-stress.png", alt: "Von Mises stress plot of the weapon blade with the highest stress near the corners of the hub cutout", caption: "Weapon Blade - FEA Stress Results" },
-            { src: "images/botbrawl-pulley-fea-displacement-top.png", alt: "Top view displacement plot of the pulley ring and its drive tabs", caption: "Pulley - FEA Displacement Results (Top View)" },
-            { src: "images/botbrawl-pulley-fea-displacement-side.png", alt: "Side view displacement plot of the pulley teeth with the belt loads shown", caption: "Pulley - FEA Displacement Results (Side View)" }
+            { src: "images/botbrawl-blade-fea-stress.png", alt: "Von Mises stress plot of the weapon blade with the highest stress near the corners of the hub cutout", caption: "Weapon Blade - FEA Linear Static Study Results" },
+            { src: "images/botbrawl-pulley-fea-displacement-top.png", alt: "Top view displacement plot of the pulley ring and its drive tabs", caption: "Pulley - FEA Linear Static Study Results (Top View)" },
+            { src: "images/botbrawl-pulley-fea-displacement-side.png", alt: "Side view displacement plot of the pulley teeth with the belt loads shown", caption: "Pulley - FEA Linear Static Study Results (Side View)" }
           ] }
       ],
       photos: []
@@ -55,8 +59,8 @@ window.SITE = {
       id: "baja", nav: "Baja", title: "Western Baja Racing",
       meta: "Rear Suspension Team Member",
       tools: ["SolidWorks", "3D splines", "In-context design"],
-      cover: { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through the Baja rear suspension assembly", position: "50% 45%" },
-      summary: "Researched and designed routing of brake lines, modeled routing in CAD in coordination with other subsystems.",
+      cover: { src: "images/baja-car-on-track.jpg", alt: "Western Baja Racing car number 6 kicking up dirt on a wooded off-road course", position: "50% 50%" },
+      summary: "Researched and designed routing of brake lines, modeled routing in CAD in coordination with other subsystems, redesigned the master cylinder mounting bracket to reduce torsion during hard braking.",
       sections: [
         { heading: "Brake Lines", text: [
           "I was tasked with routing the front and rear brake lines from the master cylinders to the calipers. I first looked at our two previous cars to see where the brake lines were routed and what obstacles might be in the way. Then I made multiple revisions of 3d sketches in SolidWorks to find the optimal route.",
@@ -64,6 +68,12 @@ window.SITE = {
           photos: [
             { src: "images/baja-brake-lines-assembly.png", alt: "Brake lines routed through a Baja rear suspension assembly", caption: "Brake lines in the rear suspension assembly" },
             { src: "images/baja-brake-lines-routing.png", alt: "CAD view showing the 3D spline path for Baja brake-line routing", caption: "Brake line spline routing path" }
+          ] },
+        { heading: "Master Cylinder Bracket", text: [
+          "I redesigned the mounting bracket for the front and rear master cylinders. The previous mount used a smaller size square tube with the master cylinders mounted directly on top of it. During hard braking, the force from the brake pedal created a large torsional moment on the tube, which led to poor strength.",
+          "I modeled the new bracket in SolidWorks with the master cylinders mounted in front of a plate that spans between two chassis tubes, with gussets supporting them so the braking load is carried into the frame instead of twisting the mount."],
+          photos: [
+            { src: "images/baja-master-cylinder-bracket.png", alt: "CAD model of the front and rear master cylinders on a gusseted bracket mounted between two chassis tubes", caption: "Master cylinder bracket mounted between the chassis tubes" }
           ] }
       ],
       photos: []
@@ -73,7 +83,7 @@ window.SITE = {
       meta: "Mechanical Team Member",
       tools: ["SolidWorks", "FEA", "Carbon fiber layup"],
       // wide image at the top of the project page; "position" picks which part of the photo stays in the crop
-      cover: { src: "images/formula-chassis-assembly.jpg", alt: "Western Formula Racing car on its stand during chassis assembly", position: "50% 62%" },
+      cover: { src: "images/formula-car-side.jpg", alt: "Side view of the Western Formula Racing car, number 105, parked in front of a university building", position: "65% 50%" },
       summary: "CAD and analyze components using FEA in SolidWorks, manufactured carbon fiber components, performed pre competition checklists.",
       sections: [
         { heading: "Rear Wing Swan Mount", text: [

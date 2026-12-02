@@ -122,6 +122,7 @@
     return h("section", {}, h("h2", {}, s.heading),
       ...(s.text || []).map((t) => h("p", {}, t)), s.bullets ? list(s.bullets) : "",
       s.model ? model(s.model) : "",
+      ...(s.textAfter || []).map((t) => h("p", { class: "after" }, t)), // text between the 3D view and the photos
       ph.length ? photos(ph) : "");
   }));
   // Resume entries laid out like the PDF: two lines, each with text on the left and right.
