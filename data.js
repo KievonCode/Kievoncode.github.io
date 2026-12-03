@@ -238,7 +238,7 @@ window.SITE = {
       photos: [
         { src: "images/gallery/river-town-dusk.jpg", thumb: "images/gallery/thumbs/river-town-dusk.jpg", alt: "Looking down from the castle at the Latrán riverside and the Vltava weir below the castle at dusk", caption: "Český Krumlov – Latrán" },
         { src: "images/gallery/purple-porsche-964-rooftop.jpg", thumb: "images/gallery/thumbs/purple-porsche-964-rooftop.jpg", alt: "A purple Porsche 964 on a rooftop with city towers behind it", caption: "Porsche 964 at the Vaulture in Yorkdale, Toronto" },
-        { src: "images/gallery/friends-jet-ski-dock.jpg", thumb: "images/gallery/thumbs/friends-jet-ski-dock.jpg", alt: "Kevin and two friends in life jackets on a jet ski dock", caption: "Me and my friends in Cancún, México" },
+        { src: "images/gallery/friends-jet-ski-dock.jpg", thumb: "images/gallery/thumbs/friends-jet-ski-dock.jpg", alt: "Kevin and two friends in life jackets on a jet ski dock", caption: "Cancún, México" },
         { src: "images/gallery/monaco-hairpin.jpg", thumb: "images/gallery/thumbs/monaco-hairpin.jpg", alt: "Looking down on the Monaco hairpin corner with a yellow Porsche driving through", caption: "Fairmont Hairpin, Monaco" },
         { src: "images/gallery/porsche-gt3-rs-showroom-purple.jpg", thumb: "images/gallery/thumbs/porsche-gt3-rs-showroom-purple.jpg", alt: "A purple Porsche 911 GT3 RS in a showroom, framed by palm leaves", caption: "Porsche 911 GT3 RS at Porsche London" },
         { src: "images/gallery/castle-tower-street.jpg", thumb: "images/gallery/thumbs/castle-tower-street.jpg", alt: "The painted tower of Český Krumlov Castle seen between buildings on a narrow street", caption: "Český Krumlov – Castle Tower" },
