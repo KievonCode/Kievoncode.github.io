@@ -256,12 +256,12 @@
       .filter(Boolean).flatMap((x, i) => (i ? [" | ", x] : [x]));
     const block = (title, items, kind) => section(title, h("div", { class: "resume-list" }, items.map((x) => resumeEntry(x, kind))));
     app.append(wrap(
-      h("div", { class: "page-head resume-head" }, h("h1", {}, S.name), h("p", { class: "contact-line" }, ...contact),
+      h("div", { class: "page-head resume-head" }, h("h1", {}, S.name), S.seeking ? h("p", { class: "seeking" }, S.seeking) : "", h("p", { class: "contact-line" }, ...contact),
         h("p", {}, h("a", { href: S.resumePdf, download: S.resumePdf.split("/").pop() }, "Download resume (PDF)"))),
       block("Education", S.education, "education"),
       block("Experience", S.experience, "experience"),
       (S.resumeProjects || []).length ? block("Projects", S.resumeProjects, "project") : "",
-      section("Skills & Interests", h("dl", { class: "skills" }, Object.entries(S.skills).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v.join(", "))])))));
+      section("Skills & Interests", h("dl", { class: "skills" }, Object.entries(S.skills).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, Array.isArray(v) ? v.join(", ") : v)])))));
   } else {
     const p = S.projects.find((x) => x.id === page);
     if (!p) return;

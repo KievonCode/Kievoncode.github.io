@@ -182,7 +182,8 @@ figcaption{color:var(--muted);font-size:.9rem;line-height:1.5;margin-top:.6rem}
 .resume-entry .row.strong>span:last-child:not(:first-child){font:400 .875rem/1.8 var(--mono);color:var(--muted)}
 .resume-entry ul{margin:.75rem 0 .5rem}
 .resume-entry .more{margin:0;font-size:.95rem}
-.skills{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:.6rem 2rem;margin:0}
+.resume-head .seeking{margin:.35rem 0 0;font-style:italic;color:var(--muted)}
+.skills{display:grid;grid-template-columns:14rem minmax(0,1fr);gap:.6rem 2rem;margin:0}
 .skills dt{font:600 1rem/1.7 var(--sans)}
 .skills dd{margin:0;color:var(--muted)}
 @media (max-width:30rem){.skills{grid-template-columns:minmax(0,1fr);gap:.1rem}.skills dd{margin-bottom:.6rem}}

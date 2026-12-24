@@ -153,43 +153,45 @@ window.SITE = {
   experience: [
     { title: "Mechanical Weapons Team Lead", org: "WE First – Bot Brawl", location: "London, ON", dates: "November 2026 – Present", page: "botbrawl",
       bullets: [
-        "Designed multiple asymmetric horizontal spinner weapon blade concepts, balancing the center of mass to maintain stability; tested balance with 3D-printed prototypes",
-        "Led the development of a two-part hub mount for the weapon blade and pulley, allowing for quick blade swaps and adjustment to pulley ratios; performed FEA to find potential weak points and analyze performance during impacts",
-        "Developed carbon fiber nylon pulley, allowing for belt slip to protect electronic components during a hard impact",
-        "Taught team members general concepts of developing combat robot weapons, including gyroscopic effects, reusability of parts, bite angle, and asymmetry"] },
+        "Designed a 450g weapon for 110m/s tip speed at 18,000RPM across 5 asymmetric horizontal spinner blade iterations, balancing the center of mass and testing balance on 3D-printed prototypes",
+        "Enabled quick blade swaps and pulley ratio changes with a two-part hub mount for the blade and pulley; used FEA to find weak points and analyze performance under impact",
+        "Protected the electronics from hard impacts with a 3D-printed carbon fiber nylon pulley designed to slip the belt; SolidWorks FEA showed the 1.92kN·m blade impact torque far exceeds what the pulley can carry (limit of 70N·m), confirming the load must be absorbed by belt slip",
+        "Led an 8 person weapons subteam to build our first combat robot weapon ahead of its first competition in early 2027",
+        "Trained teammates on gyroscopic effects, part reusability, bite angle, and asymmetry in weapon design"] },
     { title: "Rear Suspension Team Member", org: "Western Baja Racing", location: "London, ON", dates: "October 2026 – Present", page: "baja",
       bullets: [
-        "Researched brake line routing based on previous years’ cars and new rulebook to develop the current design",
-        "Modeled the front and rear brake line routes for this year’s car in CAD, accounting for the arrangement of other components in the new chassis",
-        "Redesigned mounting bracket for front and rear master cylinders to reduce torsion on mount during hard braking",
-        "Designed and modeled mounting tabs of multiple specifications for suspension arms and shocks"] },
+        "Reduced torsion on the master cylinder mounts during hard braking by redesigning the bracket so brake force loads the mount straight through, instead of 4in off its side",
+        "Defined the front and rear brake line routes in a single CAD assembly around the new chassis, based on research of previous years’ cars and the new rulebook",
+        "Designed and modeled 3 mounting tabs of varying specifications for suspension arms and shocks"] },
     { title: "Mechanical Team Member", org: "Western Formula Racing", location: "London, ON", dates: "September 2025 – November 2026", page: "formula",
       bullets: [
-        "Worked on a new rear wing swan mount design concept, replacing the failed one piece mounts with smaller mounts and support struts; used FEA to ensure the new design would withstand greater forces",
-        "Manufactured carbon aerodynamic components; assisted in the carbon layup process and sanding",
-        "Assembled various components on chassis; drilled mounting holes and mounted the rear jack bar and electrical components inside the chassis",
-        "Completed mock safety and rulebook checks prior to competitions"] },
-    { title: "Quantitative Analyst Intern", org: "LXC Technologies", location: "(Remote)", dates: "June 2026 – August 2026", page: "quant-research",
+        "Validated a rear wing swan mount concept in FEA with a factor of safety of 5, replacing the failed one-piece mounts with smaller mounts and support struts",
+        "Manufactured carbon fiber aerodynamic components through layup and sanding, and prepared 8 plates used to cut chassis end plates",
+        "Mounted the rear jack bar and electrical components on the chassis, including drilling the mounting holes; completed mock safety and rulebook checks before competitions"] },
+    { title: "Quantitative Analyst Intern", org: "LXC Technologies", location: "Remote", dates: "June 2026 – August 2026", page: "quant-research",
       bullets: [
-        "Integrated a local LLM into a Python program to research upstream and downstream supply chains of a large list of companies",
-        "Developed a Python program to filter supply chain data and previous earnings data for the highest correlation between suppliers, and backtested various trading strategies against historical data"] }
+        "Automated supply chain research for 6,000 companies by integrating a local LLM into a Python program that applied custom supplier criteria to every company, replacing manual company-by-company prompting",
+        "Identified the strongest supplier relationships with a Python pipeline that fed the results into a correlation analysis against end-of-day earnings data from 2000-2026",
+        "Backtested multiple trading strategies against historical data"] }
   ],
 
   education: [
     { title: "Bachelor of Engineering Science, Mechanical Engineering", org: "Western University", location: "London, ON", dates: "September 2025 – April 2030",
-      bullets: ["Dean’s Honor List, 82.5% YWA, 83.8% Core YWA", "Certifications: Certified SolidWorks Associate"] },
+      bullets: ["Dean’s Honor List, 82.5% YWA, 83.8% Core YWA", "Certifications: Certified SolidWorks Associate (CSWA)"] },
     { title: "Bachelor of Engineering Science, Artificial Intelligence Systems Engineering", org: "Western University", location: "London, ON", dates: "September 2026 – April 2030",
-      bullets: ["Dual Degree"] }
+      bullets: ["Dual degree with Mechanical Engineering"] }
   ],
 
   // Projects section of the resume (shown on resume.html)
   resumeProjects: [
-    { title: "Aquaponics System", tools: "OnShape", dates: "January 2026 – April 2026", page: "aquaponics",
+    { title: "Aquaponics System", tools: "Onshape", dates: "January 2026 – April 2026", page: "aquaponics",
       bullets: [
-        "Generated multiple concepts for an efficient aquaponics system running off local wastewater",
-        "Designed a fully modular system with OnShape to optimize scalability of the product",
-        "Presented research and design information as a design team member"] }
+        "Designed a fully modular aquaponics system in Onshape, built to scale easily and run off local wastewater, after generating and comparing multiple concepts",
+        "Presented the research and design to the class as part of a 6-person team"] }
   ],
+
+  // Line under your name at the top of the resume page; "" hides it
+  seeking: "Seeking a 4-month Summer 2027 engineering internship (May – August 2027)",
 
   /* Site structure (used by main.js for grouping, navigation and links). */
   categories: { formula: "Student teams", baja: "Student teams", botbrawl: "Student teams", aquaponics: "Course projects" },
@@ -258,10 +260,12 @@ window.SITE = {
     }
   },
 
+  // Skills & Interests on the resume page. Items in a list are joined with commas; a value can
+  // also be written as plain text, like "Languages & Interests" (it needs a semicolon).
   skills: {
-    Software: ["Python", "Java", "C++", "HTML", "CSS", "PHP", "OnShape", "SolidWorks", "MATLAB"],
-    Equipment: ["Lathe", "Mill"],
-    Languages: ["English", "Mandarin"],
-    Interests: ["Motorsports", "Robotics", "Photography", "Videography"]
+    "CAD & Analysis": ["SolidWorks (CSWA)", "SolidWorks Simulation (FEA)", "Onshape", "Engineering Drawings", "MATLAB"],
+    "Prototyping & Fabrication": ["Lathe", "Mill", "CNC", "3D Printing", "Band Saw", "Drill Press"],
+    "Programming": ["Python", "Java", "C++", "HTML", "CSS", "PHP"],
+    "Languages & Interests": "English, Mandarin; Motorsports, Robotics, Photography, Videography"
   }
 };
