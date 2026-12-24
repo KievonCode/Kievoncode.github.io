@@ -55,6 +55,94 @@ window.SITE = {
       ],
       photos: []
     },
+    /* ===== 3D PRINTED FORMULA CAR (rc-car.html) =====
+       Everything about this project is in this one block: the home page card and the project
+       page both read it. See README.md, "Updating the 3D printed formula car", for how to add a
+       build log entry, move a roadmap item to Done, or replace the 3D model. */
+    {
+      id: "rc-car", nav: "3D Printed Formula Car", title: "3D Printed Formula Car",
+      meta: "Personal project",
+      status: "In progress: front corner CAD",   // shown on the home page card and at the top of the page
+      updated: "December 2026",                  // month of the latest build log entry
+      tools: ["SolidWorks", "3D printing"],
+      cover: { src: "images/rc-car-front-corner.png", alt: "CAD render of the car's front left corner: purple 3D printed knuckle, rim and suspension arms with the tire and hardware", position: "50% 50%" },
+      summary: "Designing a radio controlled, open wheel formula-style car from scratch at about 1/10 scale, with most of its structure 3D printed. So far I have modeled the front left corner in SolidWorks, including the rim, knuckle, wheel bearings, axle, suspension arms and ball joints.",
+      sections: [
+        { heading: "About the Project", text: [
+          "I’m designing a radio controlled, open wheel formula-style car from scratch. It is about 1/10 scale, and most of its structure will be 3D printed. It is my own design and doesn’t follow any competition’s rules.",
+          "The goal is a small platform for vehicle dynamics, aerodynamics and control. First I want a car that drives well, and then I’ll add moving aerodynamics, active suspension, torque vectoring and self driving."],
+          facts: [
+            ["Size", "40 to 50 cm long. The front width is about 245 mm over the tires, which is an estimate since the chassis isn’t designed yet."],
+            ["Tires", "Bought RC tires, 64 mm across and 27 mm wide, on rims I design myself"],
+            ["Budget", "Under $250 for everything that isn’t 3D printed"],
+            ["Suspension", "Double wishbones with inboard, F1 style shocks worked by push and pull rods"],
+            ["Tools", "SolidWorks for CAD, and 3D printing at Western University’s Morrissette Entrepreneurship makerspace. I plan to use Ansys for FEA and CFD."]
+          ],
+          photos: [] },
+        { heading: "Front Left Corner", text: [
+          "The first part of the car I modeled is the front left corner. The assembly has 25 parts: the rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints, along with the screws and nuts that hold them together. I also built CAD models of the bought parts (bearings, screws, ball joints, axle and tire), so everything can be fitted together before I order anything."],
+          // 3D view: models/fl-corner.json is converted from the SolidWorks STEP file in _cad/ by
+          // _cad/build_model.py; models/fl-corner-moves.json says how each part slides apart
+          model: {
+            src: "models/fl-corner.json",
+            moves: "models/fl-corner-moves.json",
+            poster: "images/rc-car-front-corner-poster.png",
+            view: "-1,0.6,0.9", spin: false, labels: true,
+            alt: "3D model of the front left corner of the car",
+            caption: "Front left corner - drag to rotate, slide or press Play to explode the assembly, tap a part to see what it is",
+            parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tire", "tire"]]
+          },
+          photos: [] },
+        { heading: "Progress So Far", id: "progress",
+          progress: [
+            { status: "Done", title: "CAD, December 2026", items: [
+              "Chose the scale, tires and overall layout, and made a parts budget",
+              "Modeled the front left corner in SolidWorks: rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints (25 parts)",
+              "Built CAD models of the bought parts so everything can be fitted together before I order",
+              "Gave the upper and lower arms an upside down airfoil shape",
+              "Set the lower arm slightly longer than the upper one for about 1.6 degrees of negative camber",
+              "Added an angled ball joint mount on the lower arm for the pushrod"] },
+            { status: "In progress", title: "Front suspension", items: [
+              "Pushrod, rocker, shock and steering link"] },
+            { status: "Planned", title: "Not started yet", items: [
+              "Nothing has been printed, ordered, assembled, driven or tested yet",
+              "No FEA or CFD has been run, and the arms haven’t been checked for strength",
+              "The chassis, rear suspension, drivetrain, bodywork, wings and electronics aren’t designed yet"] }
+          ],
+          photos: [] },
+        { heading: "How It’s Designed", text: [
+          "The suspension is a double wishbone setup, with the shocks mounted inboard like on an F1 car and worked by push and pull rods. At the front, the lower arm has an angled ball joint mount for the pushrod.",
+          "I gave the upper and lower arms an upside down airfoil shape. The lower arm is slightly longer than the upper one, 43.7 mm against 43 mm, which gives the wheel about 1.6 degrees of negative camber.",
+          "The tires are bought RC tires, 64 mm across and 27 mm wide, and I designed the rims myself to fit them. Before ordering anything, I modeled every bought part in CAD, including the bearings, screws, ball joints, axle and tire, so I can check that everything fits together in the assembly first."],
+          photos: [] },
+        { heading: "What’s Next", text: [
+          "These are the steps I have planned for the car. The first four get a car that drives well; the last four are the goals that the platform is for, and I haven’t chosen their hardware yet."],
+          roadmap: [
+            { title: "Front corner CAD", status: "In progress", text: "Finish the suspension and steering, then mirror it to the right side." },
+            { title: "Chassis, rear end and bodywork", status: "Planned" },
+            { title: "Simulation", status: "Planned", text: "FEA on the suspension arms, CFD on the wings and body." },
+            { title: "Print, assemble and drive", status: "Planned", text: "Build a first radio controlled version." },
+            { title: "Active aero", status: "Planned", text: "The left front wing, right front wing and rear wing each move independently with their own servo, to cut drag on straights, add downforce for braking and cornering, and use different left and right settings in turns." },
+            { title: "Active suspension", status: "Planned", text: "Actuators that adjust the suspension while driving, to control roll, pitch and ride height." },
+            { title: "Torque vectoring with hub motors", status: "Planned", text: "Motors in the wheel hubs, each controlled separately, so the car can send different torque to each wheel and help itself turn. The current parts plan uses a single motor, so this is a later version of the car." },
+            { title: "Autonomous driving", status: "Planned", text: "Sensors and an onboard computer, so the car can follow a course by itself." }
+          ],
+          photos: [] },
+        { heading: "Build Log", id: "build-log",
+          // newest entry first
+          log: [
+            { date: "December 2026", title: "Front left corner CAD", items: [
+              "Chose the scale, tires and overall layout, and made a parts budget",
+              "Modeled the front left corner in SolidWorks, a 25 part assembly",
+              "Built CAD models of the bought parts: bearings, screws, ball joints, axle and tire",
+              "Shaped the upper and lower arms as upside down airfoils, with the lower arm 43.7 mm long against the upper arm’s 43 mm for about 1.6 degrees of negative camber",
+              "Added an angled ball joint mount on the lower arm for the pushrod",
+              "Started on the front suspension: pushrod, rocker, shock and steering link"] }
+          ],
+          photos: [] }
+      ],
+      photos: []
+    },
     {
       id: "baja", nav: "Baja", title: "Western Baja Racing",
       meta: "Rear Suspension Team Member",
@@ -194,7 +282,7 @@ window.SITE = {
   seeking: "Seeking a 4-month Summer 2027 engineering internship (May – August 2027)",
 
   /* Site structure (used by main.js for grouping, navigation and links). */
-  categories: { formula: "Student teams", baja: "Student teams", botbrawl: "Student teams", aquaponics: "Course projects" },
+  categories: { formula: "Student teams", baja: "Student teams", botbrawl: "Student teams", "rc-car": "Personal projects", aquaponics: "Course projects" },
   /* Internships: each one appears in the home page's Internships section, in the Internships
      dropdown, and on its own page (internship.html?id=<project id>).
      To add an internship:

@@ -1,0 +1,4 @@
+# GitHub Pages settings. The site has no build step; this only keeps notes out of the published site.
+# (Folders starting with "_", like _cad with the STEP source files, are never published.)
+exclude:
+  - README.md

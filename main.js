@@ -88,8 +88,11 @@
   // the wide image at the top of a project page
   const cover = (p) => (p && p.cover && p.cover.src ? h("figure", { class: "cover" },
     h("img", { src: p.cover.src, alt: p.cover.alt || "", style: p.cover.position ? "object-position:" + p.cover.position : null })) : "");
+  // a project still being built shows its status (data.js "status") above the tools line
+  const status = (p) => (p && p.status ? h("p", { class: "status" }, p.status, p.updated ? h("span", {}, " · updated " + p.updated) : "") : "");
   const projectBlock = (p, level) => h("article", { class: "project-block" },
     h("h" + level, {}, p.title),
+    status(p),
     stack(p),
     h("p", {}, p.summary),
     readMore(url(p.id), p.title));
@@ -105,24 +108,51 @@
     return m ? [m[1], m[2]] : [x.org, x.location || ""];
   };
   // A 3D model with an explode slider (data.js section "model"); model-viewer.js draws it.
+  // Optional keys: moves (a separate moves file), poster (still image shown until the viewer
+  // loads), view ("x,y,z" camera direction), spin:false (no slow turn), labels:true (part names).
   const model = (m) => {
     const id = "explode-" + m.src.replace(/\W+/g, "-");
-    return h("figure", { class: "model", "data-src": m.src },
+    const named = !!m.labels;
+    return h("figure", { class: "model", "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null },
       h("div", { class: "model-stage" },
-        h("canvas", { tabindex: "0", role: "img", "aria-label": (m.alt || "3D model") + ". Drag or use the arrow keys to turn it." }),
-        h("p", { class: "model-hint", "aria-hidden": "true" }, "Drag to rotate")),
+        m.poster ? h("img", { class: "model-poster", src: m.poster, alt: "", loading: "lazy" }) : "",
+        h("canvas", { tabindex: "0", role: "img", "aria-label": (m.alt || "3D model") + ". Drag or use the arrow keys to turn it" +
+          (named ? ", plus and minus to zoom, N and P to name each part." : ".") }),
+        named ? h("div", { class: "model-zoom" },
+          h("button", { type: "button", "data-zoom": "in", "aria-label": "Zoom in" }, "+"),
+          h("button", { type: "button", "data-zoom": "out", "aria-label": "Zoom out" }, "−")) : "",
+        h("p", { class: "model-hint", "aria-hidden": "true" }, named ? "Drag to rotate · tap a part to name it" : "Drag to rotate")),
       h("div", { class: "model-controls" },
+        named ? h("button", { type: "button", class: "model-play", "aria-pressed": "false" }, "Play") : "",
         h("label", { for: id }, "Assembled"),
         h("input", { type: "range", id, min: "0", max: "1000", value: "0", "aria-label": "Explode the assembly" }),
         h("span", { "aria-hidden": "true" }, "Exploded"),
+        named ? h("button", { type: "button", class: "model-labels-toggle", "aria-pressed": "false" }, "Labels") : "",
         h("button", { type: "button", class: "model-reset" }, "Reset")),
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
       m.caption ? h("figcaption", {}, m.caption) : "");
   };
+  // Status chip: Done, In progress or Planned
+  const chip = (status) => h("span", { class: "chip is-" + String(status).toLowerCase().replace(/\W+/g, "-") }, status);
+  // Facts as a two-column list: [["Size", "40 to 50 cm long"], ...]
+  const facts = (rows) => h("dl", { class: "skills facts" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  // Progress lists, each with a status: [{status:"Done", title:"...", items:[...]}, ...]
+  const progress = (groups) => h("div", { class: "progress" }, groups.map((g) => h("div", { class: "progress-group" },
+    h("h3", {}, chip(g.status), g.title ? " " + g.title : ""), list(g.items))));
+  // Roadmap: [{title, status, text}, ...]
+  const roadmap = (items) => h("ol", { class: "roadmap" }, items.map((x) => h("li", { class: "is-" + x.status.toLowerCase().replace(/\W+/g, "-") },
+    h("div", { class: "roadmap-head" }, h("h3", {}, x.title), chip(x.status)), x.text ? h("p", {}, x.text) : "")));
+  // Build log, newest first: [{date, title, items:[...]}, ...]
+  const buildLog = (entries) => h("ol", { class: "log" }, entries.map((x) => h("li", {},
+    h("p", { class: "meta" }, x.date), h("h3", {}, x.title), x.text ? h("p", {}, x.text) : "", x.items ? list(x.items) : "")));
   const projectBody = (p) => h("div", { class: "project-sections" }, p.sections.map((s, i) => {
     const ph = sectionPhotos(p, s, i);
-    return h("section", {}, h("h2", {}, s.heading),
+    return h("section", { id: s.id }, h("h2", {}, s.heading),
       ...(s.text || []).map((t) => h("p", {}, t)), s.bullets ? list(s.bullets) : "",
+      s.facts ? facts(s.facts) : "",
+      s.progress ? progress(s.progress) : "",
+      s.roadmap ? roadmap(s.roadmap) : "",
+      s.log ? buildLog(s.log) : "",
       s.model ? model(s.model) : "",
       ...(s.textAfter || []).map((t) => h("p", { class: "after" }, t)), // text between the 3D view and the photos
       ph.length ? photos(ph) : "");
@@ -267,7 +297,7 @@
     if (!p) return;
     document.title = p.title + " | " + S.name;
     app.append(wrap(
-      h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), stack(p), h("p", { class: "lead" }, p.summary)),
+      h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p), h("p", { class: "lead" }, p.summary)),
       cover(p),
       projectBody(p),
       back()));
@@ -359,8 +389,16 @@
     spy();
   }
 
-  // 3D models: load the viewer only on pages that have one
-  if (app.querySelector("figure.model")) document.body.append(h("script", { src: "model-viewer.js" }));
+  // 3D models: load the viewer (and its model file) only once a model is close to the screen;
+  // until then the section shows its still image
+  const models = app.querySelectorAll("figure.model");
+  if (models.length) {
+    const load = () => { if (!document.querySelector("script[src='model-viewer.js']")) document.body.append(h("script", { src: "model-viewer.js" })); };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "400px 0px" });
+      models.forEach((m) => io.observe(m));
+    } else load();
+  }
 
   /* ---------- Image viewer: click a photo on any page to see it bigger ---------- */
   // Click the dark area around the photo, Close, or press Escape to close; clicking the photo keeps it open.
@@ -375,7 +413,7 @@
   const prevBtn = stepBtn("prev", "Previous image"), nextBtn = stepBtn("next", "Next image");
   viewer.append(h("figure", {}, big, caption), prevBtn, nextBtn, count, h("button", { type: "button", class: "viewer-close", autofocus: "autofocus" }, "Close"));
   document.body.append(viewer);
-  const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a") && img.complete && img.naturalWidth;
+  const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a, .model") && img.complete && img.naturalWidth;
   let group = [], at = 0, aim = 0;
   const show = (i) => {
     at = i; aim = i;
@@ -451,6 +489,6 @@
   viewer.addEventListener("close", () => document.documentElement.classList.remove("viewing"));
   // mark zoomable photos so the cursor shows they can be opened
   new MutationObserver(() => mark()).observe(app, { childList: true, subtree: true });
-  const mark = () => app.querySelectorAll("img").forEach((img) => { if (!img.closest("a")) img.classList.add("zoom"); });
+  const mark = () => app.querySelectorAll("img").forEach((img) => { if (!img.closest("a, .model")) img.classList.add("zoom"); });
   mark();
 })();
