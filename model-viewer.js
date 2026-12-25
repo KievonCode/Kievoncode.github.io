@@ -182,8 +182,25 @@
       // fit the box itself as seen from the starting direction (a long exploded layout fills the view
       // better than with a sphere); turning the model keeps this distance, so it doesn't pump in and out
       // (each part's own box corners, not the whole layout's, since an exploded layout is mostly air)
+      var ty = Math.tan(FOV / 2), tx = ty * aspect;
+      if (canSpin) {
+        // a spinning model turns round the middle of its box: back off far enough that every part
+        // fits at every angle of the turn, so the zoom stays steady while it spins
+        var far = 0, corners = [];
+        parts.forEach(function (p) {
+          var o = offset(p);
+          for (var i = 0; i < 8; i++) corners.push([(i & 1 ? p.hi : p.lo)[0] + o[0] - c[0], (i & 2 ? p.hi : p.lo)[1] + o[1] - c[1], (i & 4 ? p.hi : p.lo)[2] + o[2] - c[2]]);
+        });
+        for (var a = 0; a < 24; a++) {
+          var dv = dirOf(home.yaw + a * Math.PI / 12, home.pitch), rv = norm(cross(UP, dv)), uv = cross(dv, rv);
+          corners.forEach(function (q) {
+            var z = dot(q, dv); far = Math.max(far, z + Math.abs(dot(q, rv)) / tx, z + Math.abs(dot(q, uv)) / ty);
+          });
+        }
+        return { c: c, d: far * 1.04 };
+      }
       var dir = dirOf(home.yaw, home.pitch), rt = norm(cross(UP, dir)), upv = cross(dir, rt);
-      var ty = Math.tan(FOV / 2), tx = ty * aspect, pts = [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      var pts = [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       parts.forEach(function (p) {
         var o = offset(p);
         for (var i = 0; i < 8; i++) {

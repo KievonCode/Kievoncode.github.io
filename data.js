@@ -87,7 +87,7 @@ window.SITE = {
             src: "models/fl-corner.json",
             moves: "models/fl-corner-moves.json",
             poster: "images/rc-car-front-corner-poster.png",
-            view: "-1,0.6,0.9", spin: false, labels: true,
+            view: "-1,0.6,0.9", labels: true,
             alt: "3D model of the front left corner of the car",
             caption: "Front left corner - drag to rotate, slide or press Play to explode the assembly, tap a part to see what it is",
             parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tire", "tire"]]
