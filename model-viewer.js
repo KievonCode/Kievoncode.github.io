@@ -92,6 +92,22 @@
     var p = document.createElement("p"); p.className = "model-note"; p.textContent = msg; stage.append(p);
   }
   function getJSON(src) { return fetch(src).then(function (r) { if (!r.ok) throw r; return r.json(); }); }
+  // The moves file as one entry per part. The grouped format ({"groups", "parts"}) gives each entry
+  // the moves of the groups it names plus its own, and "right": [name, copy] adds the matching
+  // right side part with the same moves, Z negated (the same rules as _cad/build_model.py).
+  function expand(raw) {
+    if (!raw || Array.isArray(raw)) return raw;
+    var groups = raw.groups || {}, out = [];
+    raw.parts.forEach(function (e) {
+      var steps = [];
+      (e.groups || []).forEach(function (g) { steps = steps.concat(groups[g] || []); });
+      steps = steps.concat(e.moves || []);
+      out.push({ part: e.part, copy: e.copy, label: e.label, type: e.type, steps: steps });
+      if (e.right) out.push({ part: e.right[0], copy: e.right[1], label: e.label, type: e.type, steps: steps.map(function (st) {
+        return { move: [st.move[0], st.move[1], -st.move[2]], from: st.from, to: st.to }; }) });
+    });
+    return out;
+  }
 
   function setup(fig) {
     var canvas = fig.querySelector("canvas");
@@ -102,7 +118,7 @@
     try { shade = program(gl, VS, FS); flat = program(gl, LVS, LFS); } catch (e) { return fail(fig, "The 3D view could not start."); }
 
     Promise.all([getJSON(fig.dataset.src), fig.dataset.moves ? getJSON(fig.dataset.moves) : null]).then(function (r) {
-      var m = r[0], list = r[1], byKey = {};
+      var m = r[0], list = expand(r[1]), byKey = {};
       (list || []).forEach(function (e) { byKey[e.part + "#" + e.copy] = e; });
       var used = {};
       var parts = m.parts.map(function (q) {
@@ -159,15 +175,23 @@
     var t = +slider.value / +slider.max, cam = null, zoom = 1, hover = -1, picked = -1, showAll = false;
 
     var offset = function (p) {
+      if (p._t === t) return p._o; // worked out once per slider position, not for every use in a frame
       var o = [0, 0, 0];
       p.steps.forEach(function (s) {
         var k = ease((t - s.from) / (s.to - s.from || 1e-9));
         o[0] += s.move[0] * k; o[1] += s.move[1] * k; o[2] += s.move[2] * k;
       });
+      p._t = t; p._o = o;
       return o;
     };
     // framing: fit the assembly as it is right now, so the view widens as it explodes
-    var goal = function () {
+    var goalKey = "", goalVal = null;
+    var goal = function () { // the framing only changes with the slider or the canvas shape, so keep it
+      var key = t + ":" + canvas.width + "x" + canvas.height;
+      if (key !== goalKey) { goalKey = key; goalVal = fit(); }
+      return goalVal;
+    };
+    var fit = function () {
       var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
       parts.forEach(function (p) {
         var o = offset(p);
@@ -186,18 +210,20 @@
       if (canSpin) {
         // a spinning model turns round the middle of its box: back off far enough that every part
         // fits at every angle of the turn, so the zoom stays steady while it spins
-        var far = 0, corners = [];
-        parts.forEach(function (p) {
+        // (each part as a ball round its box, checked at 12 angles: cheap enough to redo every frame
+        // while the slider moves, even with 159 parts on a phone)
+        var far = 0, balls = parts.map(function (p) {
           var o = offset(p);
-          for (var i = 0; i < 8; i++) corners.push([(i & 1 ? p.hi : p.lo)[0] + o[0] - c[0], (i & 2 ? p.hi : p.lo)[1] + o[1] - c[1], (i & 4 ? p.hi : p.lo)[2] + o[2] - c[2]]);
+          return [(p.lo[0] + p.hi[0]) / 2 + o[0] - c[0], (p.lo[1] + p.hi[1]) / 2 + o[1] - c[1], (p.lo[2] + p.hi[2]) / 2 + o[2] - c[2],
+            Math.hypot(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) / 2];
         });
-        for (var a = 0; a < 24; a++) {
-          var dv = dirOf(home.yaw + a * Math.PI / 12, home.pitch), rv = norm(cross(UP, dv)), uv = cross(dv, rv);
-          corners.forEach(function (q) {
-            var z = dot(q, dv); far = Math.max(far, z + Math.abs(dot(q, rv)) / tx, z + Math.abs(dot(q, uv)) / ty);
+        for (var a = 0; a < 12; a++) {
+          var dv = dirOf(home.yaw + a * Math.PI / 6, home.pitch), rv = norm(cross(UP, dv)), uv = cross(dv, rv);
+          balls.forEach(function (q) {
+            var z = dot(q, dv) + q[3]; far = Math.max(far, z + (Math.abs(dot(q, rv)) + q[3]) / tx, z + (Math.abs(dot(q, uv)) + q[3]) / ty);
           });
         }
-        return { c: c, d: far * 1.04 };
+        return { c: c, d: far * 0.98 };
       }
       var dir = dirOf(home.yaw, home.pitch), rt = norm(cross(UP, dir)), upv = cross(dir, rt);
       var pts = [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -340,7 +366,9 @@
     var layer = document.createElement("div"); layer.className = "model-labels"; layer.setAttribute("aria-hidden", "true");
     stage.append(layer, tip, live);
     var describe = function (p) { return p.name + (TYPE_NAME[p.type] ? " · " + TYPE_NAME[p.type] : ""); };
+    var main = fig.dataset.labels ? fig.dataset.labels.split("|") : null; // big models: only these names
     var tags = parts.map(function (p) {
+      if (main && main.indexOf(p.name) < 0) return null;
       var s = document.createElement("span"); s.textContent = p.name; s.className = "is-" + p.kind; layer.append(s); return s;
     });
     var tipAt = null; // where the tooltip sits: the pointer, or (keyboard) the part's centre
@@ -354,7 +382,12 @@
       layer.hidden = !showAll;
       if (showAll) {
         // each name sits on its part; names that would overlap are nudged up or down until they don't
-        var placed = [], order = tags.map(function (s, i) { var q = screenOf(parts[i]); return { s: s, x: q[0], y: q[1], w: s.offsetWidth, h: s.offsetHeight }; });
+        var placed = [], order = [];
+        tags.forEach(function (s, i) {
+          if (!s) return;
+          if (!s._w) { s._w = s.offsetWidth; s._h = s.offsetHeight; } // measured once, not every frame
+          var q = screenOf(parts[i]); order.push({ s: s, x: q[0], y: q[1], w: s._w, h: s._h });
+        });
         order.sort(function (a, b) { return a.y - b.y; });
         order.forEach(function (L) {
           var y = L.y, hits = function (yy) {
@@ -379,6 +412,7 @@
     }
 
     /* ----- pointer: drag to turn, pinch to zoom, hover or tap to name a part ----- */
+    var hoverQueued = false, hoverAt = [0, 0];
     var dragging = false, lx = 0, ly = 0, downX = 0, downY = 0, moved = false, pts = {}, pinch = 0;
     var clampPitch = function (a) { return Math.max(-1.45, Math.min(1.45, a)); };
     var setZoom = function (z) { zoom = Math.max(0.3, Math.min(2.5, z)); request(); };
@@ -398,8 +432,13 @@
       }
       if (!dragging) { // hovering with a mouse names the part under it
         if (e.pointerType === "mouse" && picked < 0) {
-          var r = canvas.getBoundingClientRect(), i = pickAt(e.clientX, e.clientY);
-          if (i !== hover || i >= 0) { hover = i; name(i, [e.clientX - r.left, e.clientY - r.top]); }
+          var hx = e.clientX, hy = e.clientY;
+          if (!hoverQueued) { hoverQueued = true; requestAnimationFrame(function () { // at most one look-up per frame
+            hoverQueued = false; if (picked >= 0 || dragging) return;
+            var r = canvas.getBoundingClientRect(), i = pickAt(hoverAt[0], hoverAt[1]);
+            if (i !== hover || i >= 0) { hover = i; name(i, [hoverAt[0] - r.left, hoverAt[1] - r.top]); }
+          }); }
+          hoverAt = [hx, hy];
         }
         return;
       }
@@ -479,7 +518,8 @@
     fig.classList.add("model-ready");
     visible = true; request();
     // for checking the viewer from the browser console or a test: the part list and the offsets
-    fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; }, pickAt: pickAt, screenOf: screenOf };
+    fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
+      still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf };
   }
 
   document.querySelectorAll("figure.model[data-src]").forEach(setup);

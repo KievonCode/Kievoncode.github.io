@@ -62,64 +62,78 @@ window.SITE = {
     {
       id: "rc-car", nav: "3D Printed Formula Car", title: "3D Printed Formula Car",
       meta: "Personal project",
-      status: "In progress: front corner CAD",   // shown on the home page card and at the top of the page
-      updated: "December 2026",                  // month of the latest build log entry
+      status: "In progress: front end CAD done, front bodywork next",   // shown on the home page card and at the top of the page
+      updated: "December 26, 2026",                                     // date of the latest build log entry
       tools: ["SolidWorks", "3D printing"],
-      cover: { src: "images/rc-car-front-corner.png", alt: "CAD render of the car's front left corner: purple 3D printed knuckle, rim and suspension arms with the tire and hardware", position: "50% 50%" },
-      summary: "Designing a radio controlled, open wheel formula-style car from scratch at about 1/10 scale, with most of its structure 3D printed. So far I have modeled the front left corner in SolidWorks, including the rim, knuckle, wheel bearings, axle, suspension arms and ball joints.",
+      cover: { src: "images/rc-car-front.png", alt: "CAD render of the front of the car: purple 3D printed chassis, arms, rims and pushrods with the tires, shocks and hardware", position: "50% 50%" },
+      card: { src: "images/rc-car-front.png", alt: "CAD render of the front of the 3D printed formula car" },   // image on the home page card
+      summary: "Designing a radio controlled, open wheel formula-style car from scratch at about 1/10 scale, with most of its structure 3D printed. So far I have modeled the whole front end in SolidWorks: both front corners, the front chassis section, the steering and the inboard pushrod suspension.",
       sections: [
         { heading: "About the Project", text: [
           "I’m designing a radio controlled, open wheel formula-style car from scratch. It is about 1/10 scale, and most of its structure will be 3D printed. It is my own design and doesn’t follow any competition’s rules.",
           "The goal is a small platform for vehicle dynamics, aerodynamics and control. First I want a car that drives well, and then I’ll add moving aerodynamics, active suspension, torque vectoring and self driving."],
           facts: [
-            ["Size", "40 to 50 cm long. The front width is about 245 mm over the tires, which is an estimate since the chassis isn’t designed yet."],
+            ["Size", "40 to 50 cm long, and about 222 mm wide at the front over the tires"],
             ["Tires", "Bought RC tires, 64 mm across and 27 mm wide, on rims I design myself"],
-            ["Budget", "Under $250 for everything that isn’t 3D printed"],
-            ["Suspension", "Double wishbones with inboard, F1 style shocks worked by push and pull rods"],
+            ["Suspension", "Double wishbones with inboard, F1 style shocks worked by push and pull rods. The shocks are 53 mm long RC shocks."],
             ["Tools", "SolidWorks for CAD, and 3D printing at Western University’s Morrissette Entrepreneurship makerspace. I plan to use Ansys for FEA and CFD."]
           ],
           photos: [] },
-        { heading: "Front Left Corner", text: [
-          "The first part of the car I modeled is the front left corner. The assembly has 25 parts: the rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints, along with the screws and nuts that hold them together. I also built CAD models of the bought parts (bearings, screws, ball joints, axle and tire), so everything can be fitted together before I order anything."],
-          // 3D view: models/fl-corner.json is converted from the SolidWorks STEP file in _cad/ by
-          // _cad/build_model.py; models/fl-corner-moves.json says how each part slides apart
+        { heading: "Front End", text: [
+          "The first part of the car I modeled was the front left corner. I then mirrored it to make the right side and designed the front chassis section, the steering and the inboard front suspension, so the model now shows the whole front of the car, with 159 parts. I also built CAD models of the bought parts, like the bearings, screws, ball joints, axles, shocks and tires, so everything can be fitted together before I order anything."],
+          // 3D view: models/front.json is converted from the SolidWorks STEP file in _cad/step/ by
+          // _cad/build_model.py; models/front-moves.json says how each part slides apart
           model: {
-            src: "models/fl-corner.json",
-            moves: "models/fl-corner-moves.json",
-            poster: "images/rc-car-front-corner-poster.png",
+            src: "models/front.json",
+            moves: "models/front-moves.json",
+            poster: "images/rc-car-front-poster.png",
             view: "-1,0.6,0.9", labels: true,
-            alt: "3D model of the front left corner of the car",
-            caption: "Front left corner - drag to rotate, slide or press Play to explode the assembly, tap a part to see what it is",
-            parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tire", "tire"]]
+            // the Labels button names only these parts (hover or tap names any part)
+            labelParts: ["Front chassis", "Tire, 64 x 27 mm", "Rim", "Upper arm", "Lower arm", "Front knuckle", "Pushrod",
+              "Pivot plate, upper", "Pivot plate, lower", "Shock body", "Shock mount", "Steering bar"],
+            alt: "3D model of the front of the car",
+            caption: "Front end - drag to rotate, slide or press Play to explode the assembly, tap a part to see what it is",
+            note: "In this model the shocks have no springs and their shape is approximate, and so is the shape of the tires.",
+            parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tires", "tire"]]
           },
           photos: [] },
         { heading: "Progress So Far", id: "progress",
           progress: [
-            { status: "Done", title: "CAD, December 2026", items: [
-              "Chose the scale, tires and overall layout, and made a parts budget",
+            { status: "Done", title: "Front end CAD, December 26, 2026", items: [
+              "Mirrored the front left corner to make the right side",
+              "Designed the front chassis section, a 50 x 50 mm square tube with 3 mm walls",
+              "Designed the steering linkage",
+              "Designed the inboard, F1 style front suspension with pushrods, pivots and shocks",
+              "Designed separate bolted shock mounts with several mounting holes",
+              "Chose the shocks: 53 mm long RC shocks",
+              "Checked in CAD that nothing collides with the wheels moving 6 mm up and down at full steering"] },
+            { status: "Done", title: "Front left corner CAD, December 2026", items: [
+              "Chose the scale, tires and overall layout",
               "Modeled the front left corner in SolidWorks: rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints (25 parts)",
               "Built CAD models of the bought parts so everything can be fitted together before I order",
               "Gave the upper and lower arms an upside down airfoil shape",
               "Set the lower arm slightly longer than the upper one for about 1.6 degrees of negative camber",
               "Added an angled ball joint mount on the lower arm for the pushrod"] },
-            { status: "In progress", title: "Front suspension", items: [
-              "Pushrod, rocker, shock and steering link"] },
+            { status: "In progress", title: "Chassis, rear end and bodywork", items: [
+              "Next I’ll cover the front end and make it aerodynamic, so its shape will still change"] },
             { status: "Planned", title: "Not started yet", items: [
               "Nothing has been printed, ordered, assembled, driven or tested yet",
-              "No FEA or CFD has been run, and the arms haven’t been checked for strength",
-              "The chassis, rear suspension, drivetrain, bodywork, wings and electronics aren’t designed yet"] }
+              "No FEA or CFD has been run. The pivots and shock mounts only have a rough hand calculation",
+              "The rear suspension, drivetrain, bodywork, wings and electronics aren’t designed yet, and the steering servo isn’t placed"] }
           ],
           photos: [] },
         { heading: "How It’s Designed", text: [
-          "The suspension is a double wishbone setup, with the shocks mounted inboard like on an F1 car and worked by push and pull rods. At the front, the lower arm has an angled ball joint mount for the pushrod.",
+          "The front chassis section is a 50 x 50 mm square tube with 3 mm walls. The suspension arm mounts sit inside the tube, so the outside stays smooth.",
+          "The suspension is a double wishbone setup with inboard, F1 style shocks. A pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis. The shock mounts are separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis. The shocks are 53 mm long RC shocks.",
+          "For the steering, one bar on two short swinging arms, running on small bearings, steers both front wheels. A long rod will connect it to the servo. I checked in CAD that nothing collides with the wheels moving 6 mm up and down at full steering.",
           "I gave the upper and lower arms an upside down airfoil shape. The lower arm is slightly longer than the upper one, 43.7 mm against 43 mm, which gives the wheel about 1.6 degrees of negative camber.",
-          "The tires are bought RC tires, 64 mm across and 27 mm wide, and I designed the rims myself to fit them. Before ordering anything, I modeled every bought part in CAD, including the bearings, screws, ball joints, axle and tire, so I can check that everything fits together in the assembly first."],
+          "The tires are bought RC tires, 64 mm across and 27 mm wide, and I designed the rims myself to fit them. Before ordering anything, I modeled the bought parts in CAD, so I can check that everything fits together in the assembly first."],
           photos: [] },
         { heading: "What’s Next", text: [
           "These are the steps I have planned for the car. The first four get a car that drives well; the last four are the goals that the platform is for, and I haven’t chosen their hardware yet."],
           roadmap: [
-            { title: "Front corner CAD", status: "In progress", text: "Finish the suspension and steering, then mirror it to the right side." },
-            { title: "Chassis, rear end and bodywork", status: "Planned" },
+            { title: "Front corner CAD", status: "Done", text: "Finished the suspension and steering, and mirrored it to the right side." },
+            { title: "Chassis, rear end and bodywork", status: "In progress", text: "The front chassis section is done in CAD. Next I’ll cover the front end and make it aerodynamic." },
             { title: "Simulation", status: "Planned", text: "FEA on the suspension arms, CFD on the wings and body." },
             { title: "Print, assemble and drive", status: "Planned", text: "Build a first radio controlled version." },
             { title: "Active aero", status: "Planned", text: "The left front wing, right front wing and rear wing each move independently with their own servo, to cut drag on straights, add downforce for braking and cornering, and use different left and right settings in turns." },
@@ -131,6 +145,14 @@ window.SITE = {
         { heading: "Build Log", id: "build-log",
           // newest entry first
           log: [
+            { date: "December 26, 2026", title: "The whole front end is modeled", items: [
+              "Mirrored the front left corner to make the right side",
+              "Designed the front chassis section: a 50 x 50 mm square tube with 3 mm walls. The arm mounts sit inside it, so the outside stays smooth",
+              "Designed the steering: one bar on two short swinging arms, running on small bearings, that steers both front wheels. A long rod will connect it to the servo",
+              "Designed the inboard, F1 style front suspension: a pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis",
+              "Made the shock mounts separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis",
+              "Chose the shocks: 53 mm long RC shocks",
+              "Checked in CAD that nothing collides with the wheels moving 6 mm up and down at full steering"] },
             { date: "December 2026", title: "Front left corner CAD", items: [
               "Chose the scale, tires and overall layout, and made a parts budget",
               "Modeled the front left corner in SolidWorks, a 25 part assembly",

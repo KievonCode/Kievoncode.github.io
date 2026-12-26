@@ -1,17 +1,23 @@
 # Convert a SolidWorks STEP assembly into the mesh file the site's 3D viewer (model-viewer.js) draws.
 #
-#   python _cad/build_model.py                 (front left corner, with the default paths below)
+#   python _cad/build_model.py                 (the front of the car, with the default paths below)
 #   python _cad/build_model.py <in.step> <out.json> <moves.json>
 #
 # Needs Python 3 with:  pip install gmsh numpy      (no CAD software needed)
 #
 # - Every solid in the STEP file stays a separate part, named by its STEP name plus its copy
-#   number (1, 2, 3 ... in the order the parts appear in the STEP tree), e.g.
-#   "rod-end-ball_M3_Bambu-PJ001.step" copy 3. These are the "part" and "copy" keys in the
-#   moves file, which says how each part slides when the explode slider moves.
-# - The model is moved so the centre of its bounding box is at 0, 0, 0 (units stay mm).
-# - It warns about any part with no entry in the moves file, and any entry with no part;
-#   the viewer leaves a part with no entry where it is.
+#   number (1, 2, 3 ... for each name, in the order the solids appear in the STEP tree), e.g.
+#   "rod-end-ball_M3_Bambu-PJ001.step" copy 3. Parts inside a subassembly (the hubs) are named
+#   by the part itself, not the subassembly, and are already in their assembled place.
+#   These are the "part" and "copy" keys in the moves file, which says how each part slides
+#   when the explode slider moves.
+# - The model is moved so the centre of its assembled bounding box is at 0, 0, 0 (units stay mm).
+# - The moves file is {"groups": {...}, "parts": [...]}: an entry's moves are those of every
+#   group it names plus its own "moves", and "right": [name, copy] adds the matching part on the
+#   car's right side with the same label, type and moves, Z negated. Expanded, the entries must
+#   cover every part exactly once: the script stops with a message listing any part that is
+#   missing, listed twice, or not in the model. (An older plain list of entries still works,
+#   with warnings instead.)
 # - This folder (_cad) starts with "_", so GitHub Pages does not publish it: visitors only
 #   ever get the converted model in models/, never the STEP file.
 import sys, os, json, base64, re
@@ -22,9 +28,24 @@ import gmsh
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 step, out, moves_path = (sys.argv[1:4] if len(sys.argv) >= 4 else [
-    os.path.join(HERE, "fl-corner", "FLHubAssembly_website.step"),
-    os.path.join(ROOT, "models", "fl-corner.json"),
-    os.path.join(ROOT, "models", "fl-corner-moves.json")])
+    os.path.join(HERE, "step", "FrontAssembly_website.step"),
+    os.path.join(ROOT, "models", "front.json"),
+    os.path.join(ROOT, "models", "front-moves.json")])
+
+def expand(moves):
+    """The moves file as one flat list: [{"part", "copy", "label", "type", "steps"}, ...]."""
+    if isinstance(moves, list):  # older format: already one entry per part
+        return moves
+    groups, out = moves.get("groups", {}), []
+    for e in moves["parts"]:
+        missing = [g for g in e.get("groups", []) if g not in groups]
+        if missing: sys.exit("ERROR: %r copy %d uses group(s) %s, which aren't defined in \"groups\"." % (e["part"], e["copy"], missing))
+        steps = [s for g in e.get("groups", []) for s in groups[g]] + e.get("moves", [])
+        out.append({"part": e["part"], "copy": e["copy"], "label": e.get("label", e["part"]), "type": e.get("type", ""), "steps": steps})
+        if "right" in e:  # the matching part on the right side: the same moves, mirrored across the centre line
+            out.append({"part": e["right"][0], "copy": e["right"][1], "label": e.get("label", e["part"]), "type": e.get("type", ""),
+                        "steps": [{"move": [s["move"][0], s["move"][1], -s["move"][2]], "from": s["from"], "to": s["to"]} for s in steps]})
+    return out
 
 gmsh.initialize()
 gmsh.option.setNumber("General.Terminal", 0)
@@ -32,9 +53,9 @@ gmsh.option.setNumber("Geometry.OCCImportLabels", 1)    # keep the STEP part nam
 gmsh.model.occ.importShapes(step)
 gmsh.model.occ.synchronize()
 # mesh fineness: small parts (3 mm screws) need small triangles, big flat faces don't
-gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
-gmsh.option.setNumber("Mesh.MeshSizeMax", 4.0)
-gmsh.option.setNumber("Mesh.MeshSizeMin", 0.25)
+gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 8)
+gmsh.option.setNumber("Mesh.MeshSizeMax", 8.0)
+gmsh.option.setNumber("Mesh.MeshSizeMin", 0.45)
 gmsh.option.setNumber("Mesh.Algorithm", 6)
 gmsh.model.mesh.generate(2)
 
@@ -100,7 +121,7 @@ for _, vol in solids:
         "edge": b64(np.round(E * 100).astype(np.int16)),
     })
     tris_total += len(I) // 3
-    print("%-48s copy %d  tris %6d" % (name, seen[name], len(I) // 3))
+    print("%-60s copy %d  tris %6d" % (name, seen[name], len(I) // 3))
 gmsh.finalize()
 
 json.dump({"units": "mm", "scale": 0.01, "up": "y", "center": [round(v, 3) for v in center], "parts": parts},
@@ -110,16 +131,23 @@ print("\n%d parts, %d triangles, centre (%.1f, %.1f, %.1f) mm -> %s (%.0f KB)" %
 
 # check the moves file against the parts that are really in the model
 if os.path.exists(moves_path):
-    moves = json.load(open(moves_path, encoding="utf-8"))
+    raw = json.load(open(moves_path, encoding="utf-8"))
+    strict = not isinstance(raw, list)   # the grouped format must cover every part exactly once
+    moves = expand(raw)
     have = {(p["part"], p["copy"]) for p in parts}
     want = Counter((m["part"], m["copy"]) for m in moves)
-    problems = 0
+    kind = "ERROR" if strict else "WARNING"
+    problems = []
     for key in sorted(have - set(want)):
-        problems += 1; print("WARNING: no entry in %s for part %r copy %d; it will stay in place." % (os.path.basename(moves_path), *key))
+        problems.append("%s: no entry in %s for part %r copy %d." % (kind, os.path.basename(moves_path), *key))
     for key in sorted(set(want) - have):
-        problems += 1; print("WARNING: %s has an entry for %r copy %d, but the model has no such part." % (os.path.basename(moves_path), *key))
-    for key, n in want.items():
-        if n > 1: problems += 1; print("WARNING: %r copy %d is listed %d times in %s." % (key[0], key[1], n, os.path.basename(moves_path)))
-    print("Moves file: %d entries, %s" % (len(moves), "all match" if not problems else "%d problem(s) above" % problems))
+        problems.append("%s: %s has an entry for %r copy %d, but the model has no such part." % (kind, os.path.basename(moves_path), *key))
+    for key, n in sorted(want.items()):
+        if n > 1: problems.append("%s: %r copy %d is used %d times in %s." % (kind, key[0], key[1], n, os.path.basename(moves_path)))
+    for p in problems: print(p)
+    if strict and problems:
+        sys.exit("Stopped: %s doesn't cover the %d parts exactly once (%d problem(s) above). The model file was written, but fix the moves file before publishing." % (os.path.basename(moves_path), len(parts), len(problems)))
+    print("Moves file: %d entries expand to %d parts, %s" % (len(raw["parts"]) if strict else len(raw), len(moves),
+          "every part covered exactly once" if not problems else "%d problem(s) above" % len(problems)))
 else:
     print("WARNING: no moves file at %s; every part will stay in place." % moves_path)

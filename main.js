@@ -90,7 +90,9 @@
     h("img", { src: p.cover.src, alt: p.cover.alt || "", style: p.cover.position ? "object-position:" + p.cover.position : null })) : "");
   // a project still being built shows its status (data.js "status") above the tools line
   const status = (p) => (p && p.status ? h("p", { class: "status" }, p.status, p.updated ? h("span", {}, " · updated " + p.updated) : "") : "");
-  const projectBlock = (p, level) => h("article", { class: "project-block" },
+  // data.js "card": an image shown at the top of the project's home page card
+  const projectBlock = (p, level) => h("article", { class: "project-block" + (p.card ? " has-image" : "") },
+    p.card ? h("img", { class: "project-thumb", src: p.card.src, alt: p.card.alt || "", loading: "lazy" }) : "",
     h("h" + level, {}, p.title),
     status(p),
     stack(p),
@@ -109,11 +111,13 @@
   };
   // A 3D model with an explode slider (data.js section "model"); model-viewer.js draws it.
   // Optional keys: moves (a separate moves file), poster (still image shown until the viewer
-  // loads), view ("x,y,z" camera direction), spin:false (no slow turn), labels:true (part names).
+  // loads), view ("x,y,z" camera direction), spin:false (no slow turn), labels:true (part names),
+  // labelParts (with many parts, the Labels button names only these), note (small print under it).
   const model = (m) => {
     const id = "explode-" + m.src.replace(/\W+/g, "-");
     const named = !!m.labels;
-    return h("figure", { class: "model", "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null },
+    return h("figure", { class: "model", "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null,
+      "data-labels": m.labelParts ? m.labelParts.join("|") : null },
       h("div", { class: "model-stage" },
         m.poster ? h("img", { class: "model-poster", src: m.poster, alt: "", loading: "lazy" }) : "",
         h("canvas", { tabindex: "0", role: "img", "aria-label": (m.alt || "3D model") + ". Drag or use the arrow keys to turn it" +
@@ -130,7 +134,7 @@
         named ? h("button", { type: "button", class: "model-labels-toggle", "aria-pressed": "false" }, "Labels") : "",
         h("button", { type: "button", class: "model-reset" }, "Reset")),
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
-      m.caption ? h("figcaption", {}, m.caption) : "");
+      m.caption ? h("figcaption", {}, m.caption, m.note ? h("span", { class: "model-fineprint" }, m.note) : "") : "");
   };
   // Status chip: Done, In progress or Planned
   const chip = (status) => h("span", { class: "chip is-" + String(status).toLowerCase().replace(/\W+/g, "-") }, status);
@@ -413,7 +417,7 @@
   const prevBtn = stepBtn("prev", "Previous image"), nextBtn = stepBtn("next", "Next image");
   viewer.append(h("figure", {}, big, caption), prevBtn, nextBtn, count, h("button", { type: "button", class: "viewer-close", autofocus: "autofocus" }, "Close"));
   document.body.append(viewer);
-  const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a, .model") && img.complete && img.naturalWidth;
+  const zoomable = (img) => img && img.tagName === "IMG" && img.closest("#app") && !img.closest("a, .model, .project-block") && img.complete && img.naturalWidth;
   let group = [], at = 0, aim = 0;
   const show = (i) => {
     at = i; aim = i;
@@ -489,6 +493,6 @@
   viewer.addEventListener("close", () => document.documentElement.classList.remove("viewing"));
   // mark zoomable photos so the cursor shows they can be opened
   new MutationObserver(() => mark()).observe(app, { childList: true, subtree: true });
-  const mark = () => app.querySelectorAll("img").forEach((img) => { if (!img.closest("a, .model")) img.classList.add("zoom"); });
+  const mark = () => app.querySelectorAll("img").forEach((img) => { if (!img.closest("a, .model, .project-block")) img.classList.add("zoom"); });
   mark();
 })();

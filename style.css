@@ -135,6 +135,8 @@ h4{font-size:1.05rem}
 .project-block>a:last-child::after{content:"";position:absolute;inset:-.75rem}
 .project-block:hover h3,.project-block:hover h4{color:var(--accent-soft)}
 .project-block h3,.project-block h4{transition:color var(--fast)}
+.project-thumb{display:block;width:100%;aspect-ratio:16 / 9;object-fit:cover;border:1px solid var(--line);margin-bottom:.9rem;transition:border-color var(--fast)}
+.project-block:hover .project-thumb{border-color:var(--accent-dim)}
 @media (max-width:40rem){.project-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* location shown after the dates on the internship page */
@@ -281,6 +283,7 @@ img.zoom{cursor:zoom-in}
 .model-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .model-labels span{position:absolute;left:0;top:0;translate:-50% -50%;padding:.05rem .35rem;font:400 .65rem/1.4 var(--mono);color:var(--text);background:rgba(15,16,18,.82);border:1px solid var(--line);border-radius:3px;white-space:nowrap}
 .model-labels span.is-printed{border-color:var(--accent-dim)}
+.model-fineprint{display:block;margin-top:.35rem;font-size:.8rem;color:var(--muted);opacity:.8}
 @media (max-width:40rem){.model-stage{aspect-ratio:4 / 3}.model-controls{gap:.5rem}.model-controls span,.model-controls label{display:none}.model-play{min-width:0}}
 
 /* ---------- Projects still being built: status, facts, progress, roadmap, build log ---------- */
