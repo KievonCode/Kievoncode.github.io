@@ -125,7 +125,7 @@
       h("label", { class: "model-motion-range", "data-motion": key, hidden: "hidden" }, h("span", {}, label),
         h("input", { type: "range", min: "-6", max: "6", step: "0.1", value: "0", "aria-label": range }))];
     return h("figure", { class: "model" + (top ? " model-top" : ""), "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null,
-      "data-labels": m.labelParts ? m.labelParts.join("|") : null, "data-motion": m.motion, "data-eager": top ? "true" : null,
+      "data-labels": m.labelParts ? m.labelParts.join("|") : null, "data-motion": m.motion, "data-wheels": m.wheelParts ? m.wheelParts.join("|") : null, "data-eager": top ? "true" : null,
       "data-still": top ? m.poster : null, "data-still-alt": top ? m.alt : null },
       h("div", { class: "model-stage" },
         top ? h("div", { class: "model-loading", role: "status" }, h("span", {}, "Loading 3D model")) :
@@ -146,7 +146,9 @@
       m.motion ? h("div", { class: "model-motion", hidden: "hidden" },
         motionControl("lift", "Suspension", "Suspension: wheels down to up, 6 mm each way"),
         motionControl("steer", "Steering", "Steering: full left to full right"),
-        h("button", { type: "button", class: "model-toggle model-cover-toggle", "aria-pressed": "true" }, "Top cover")) : "",
+        h("button", { type: "button", class: "model-toggle model-cover-toggle", "aria-pressed": "true" }, "Top cover"),
+        // Drive: plays a lap of made-up track driving (turns Suspension and Steering off)
+        h("button", { type: "button", class: "model-toggle model-drive", "aria-pressed": "false" }, "Drive")) : "",
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
       m.caption ? h("figcaption", {}, m.caption, m.note ? h("span", { class: "model-fineprint" }, m.note) : "") : "");
   };

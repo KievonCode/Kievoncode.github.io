@@ -1,8 +1,10 @@
 // Moves the front suspension and steering. All points are mm in the STEP file's axes
 // (X back, Y up, Z left), left side of the car, wheels level and steering straight.
-// (Site note: this is the tested linkage code, used as it is. The only change is the import
-// line: the site has no npm or CDN, so the same Vector3, Quaternion and Matrix4 come from
-// three-math.js. model-viewer.js loads this file for the Suspension and Steering controls.)
+// (Site notes: this is the tested linkage code. Two changes: the import line (the site has no npm
+// or CDN, so the same Vector3, Quaternion and Matrix4 come from three-math.js), and solveFront can
+// take a separate lift for the right wheel, so the Drive button can show the car rolling in
+// corners. Without it, both wheels get the same lift, exactly as before.
+// model-viewer.js loads this file for the Suspension, Steering and Drive controls.)
 import { Matrix4, Quaternion, Vector3 } from './three-math.js';
 
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -69,9 +71,10 @@ function solveLeft(lift, steer) {
   };
 }
 
-// lift and steer in mm, -6 to 6. Returns one Matrix4 per moving group.
-export function solveFront(lift, steer) {
-  const mirror = new Matrix4().makeScale(1, 1, -1), right = solveLeft(lift, -steer);
+// lift and steer in mm, -6 to 6 (liftRight: the right wheel's own lift; the same as lift if left out).
+// Returns one Matrix4 per moving group.
+export function solveFront(lift, steer, liftRight = lift) {
+  const mirror = new Matrix4().makeScale(1, 1, -1), right = solveLeft(liftRight, -steer);
   for (const key in right) right[key] = mirror.clone().multiply(right[key]).multiply(mirror);
   const turn = Math.asin(steer / ARM), back = ARM - Math.sqrt(ARM * ARM - steer * steer);
   const steeringArmRight = spin(STEER_RIGHT, Y, turn), front = at(ROD_FRONT, steeringArmRight);

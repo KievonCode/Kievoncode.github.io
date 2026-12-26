@@ -73,14 +73,15 @@ window.SITE = {
       model: {
         src: "models/front.json",
         moves: "models/front-moves.json",
-        motion: "front-motion.js",                       // adds the Suspension, Steering and Top cover controls
+        motion: "front-motion.js",                       // adds the Suspension, Steering, Top cover and Drive controls
+        wheelParts: ["Tire, 64 x 27 mm", "Rim", "Wheel nut, M4", "Wheel hex, 12 mm"],   // these spin while Drive plays
         poster: "images/rc-car-front-cover-still.png",   // shown only if the browser can't run the 3D view
         view: "-1,0.6,0.9", labels: true,
         // the Labels button names only these parts (hover or tap names any part)
         labelParts: ["Top cover", "Front chassis", "Tire, 64 x 27 mm", "Rim", "Upper arm", "Lower arm", "Front knuckle", "Pushrod",
           "Pivot plate, upper", "Pivot plate, lower", "Shock body", "Shock mount", "Steering bar"],
         alt: "3D model of the front of the car",
-        caption: "Front end - drag to rotate, slide or press Play to explode the assembly, turn on Suspension or Steering to see them move, tap a part to see what it is",
+        caption: "Front end - drag to rotate, slide or press Play to explode the assembly, turn on Suspension or Steering to see them move or press Drive, tap a part to see what it is",
         note: "In this model the shocks have no springs, and the shocks and tires are approximate shapes.",
         parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tires", "tire"]]
       },
