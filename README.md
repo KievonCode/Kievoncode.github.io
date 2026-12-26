@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/FrontAssembly_website.step` (a new name also works: change the path near the top of
+   `_cad/step/FrontAssembly_with-cover_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
@@ -65,7 +65,7 @@ next item `"In progress"` and add a build log entry for it.
    ```json
    {"groups": {"corner": [{"move": [0, 0, 85], "from": 0.5, "to": 0.68}]},
     "parts": [
-     {"part": "FLKnuckle", "copy": 1, "right": ["FRKnuckle", 1], "label": "Front knuckle", "type": "printed", "groups": ["corner"]},
+     {"part": "FLKnuckle", "copy": 1, "right": ["FRKnuckle", 1], "label": "Front knuckle", "type": "printed", "motion": "knuckle", "groups": ["corner"]},
      {"part": "screw_M3x12_socket-head.step", "copy": 1, "right": ["screw_M3x12_socket-head.step", 4], "label": "Upper ball joint screw, M3",
       "type": "bought", "groups": ["corner"], "moves": [{"move": [0, 65, 0], "from": 0.6, "to": 0.76}]}]}
    ```
@@ -79,17 +79,28 @@ next item `"In progress"` and add a build log entry for it.
      with every Z value negated (group moves too).
    - `move` is a distance in mm: X points to the back of the car, Y is up, Z points to the car's
      left. `from` and `to` are slider positions (0 = assembled, 1 = exploded); each move eases in
-     between them. Parts only slide; they never rotate.
+     between them. The explode slider only slides parts; it never rotates them.
    - `type` is `printed` (purple) or `bought` (metal gray); a part with "tire" in its name is drawn
      as rubber.
+   - `motion` is the suspension or steering group the part moves with when Suspension or Steering
+     is on: `knuckle`, `upperArm`, `lowerArm`, `steeringLink`, `pushrod`, `pivot`, `shockShaft`,
+     `shockBody`, or the centre groups `steeringBar`, `steeringArmLeft`, `steeringArmRight`,
+     `servoRod`, `servoRodEnd`. Leave it out and the part never moves with them. The linkage itself
+     is in `front-motion.js` (tested code, kept as it is; `three-math.js` gives it the three.js
+     maths it needs). Its points are in the STEP file's own mm, so if the suspension geometry
+     changes in CAD, that file needs new points.
+   - Parts in the `cover` group (the top cover and its four screws) are the ones the Top cover
+     button shows and hides.
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).
    - The Labels button names only the parts listed in `labelParts` in `data.js`; hover or tap
      names any part.
-4. Refresh `rc-car.html`, drag the slider from Assembled to Exploded and back, and tap a few parts.
-5. If the model looks different, update the images: `images/rc-car-front-poster.png` (shown
-   until the 3D view loads) and `images/rc-car-front.png` (the cover at the top of the page and the
-   image on the home page card). Screenshots of the assembled view at the start angle work for both.
+4. Refresh `rc-car.html`, drag the slider from Assembled to Exploded and back, tap a few parts, and
+   turn on Suspension and Steering, assembled and exploded, to check that the joints stay together.
+5. If the model looks different, update the images: `images/rc-car-front-cover-still.png` (shown
+   at the top of the page only if the browser can't run the 3D view) and
+   `images/rc-car-front-cover.png` (the image on the home page card). Screenshots of the assembled
+   view at the start angle work for both.
 6. Update the text: the `Front End` paragraph (part count), a build log entry, and the `status`
    and `updated` lines, so the home page card matches the page.

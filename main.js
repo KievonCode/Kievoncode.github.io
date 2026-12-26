@@ -112,14 +112,24 @@
   // A 3D model with an explode slider (data.js section "model"); model-viewer.js draws it.
   // Optional keys: moves (a separate moves file), poster (still image shown until the viewer
   // loads), view ("x,y,z" camera direction), spin:false (no slow turn), labels:true (part names),
-  // labelParts (with many parts, the Labels button names only these), note (small print under it).
-  const model = (m) => {
+  // labelParts (with many parts, the Labels button names only these), note (small print under it),
+  // motion (the suspension and steering module: adds the Suspension, Steering and Top cover controls).
+  // top = true: the model is at the top of its page, in place of the photo. It loads straight away,
+  // shows a loading message instead of the still image, and shows the still only if WebGL can't run.
+  const model = (m, top) => {
     const id = "explode-" + m.src.replace(/\W+/g, "-");
     const named = !!m.labels;
-    return h("figure", { class: "model", "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null,
-      "data-labels": m.labelParts ? m.labelParts.join("|") : null },
+    // Suspension and Steering: toggles, or small sliders for visitors with reduced motion (model-viewer.js picks)
+    const motionControl = (key, label, range) => [
+      h("button", { type: "button", class: "model-toggle", "data-motion": key, "aria-pressed": "false" }, label),
+      h("label", { class: "model-motion-range", "data-motion": key, hidden: "hidden" }, h("span", {}, label),
+        h("input", { type: "range", min: "-6", max: "6", step: "0.1", value: "0", "aria-label": range }))];
+    return h("figure", { class: "model" + (top ? " model-top" : ""), "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null,
+      "data-labels": m.labelParts ? m.labelParts.join("|") : null, "data-motion": m.motion, "data-eager": top ? "true" : null,
+      "data-still": top ? m.poster : null, "data-still-alt": top ? m.alt : null },
       h("div", { class: "model-stage" },
-        m.poster ? h("img", { class: "model-poster", src: m.poster, alt: "", loading: "lazy" }) : "",
+        top ? h("div", { class: "model-loading", role: "status" }, h("span", {}, "Loading 3D model")) :
+          m.poster ? h("img", { class: "model-poster", src: m.poster, alt: "", loading: "lazy" }) : "",
         h("canvas", { tabindex: "0", role: "img", "aria-label": (m.alt || "3D model") + ". Drag or use the arrow keys to turn it" +
           (named ? ", plus and minus to zoom, N and P to name each part." : ".") }),
         named ? h("div", { class: "model-zoom" },
@@ -133,6 +143,10 @@
         h("span", { "aria-hidden": "true" }, "Exploded"),
         named ? h("button", { type: "button", class: "model-labels-toggle", "aria-pressed": "false" }, "Labels") : "",
         h("button", { type: "button", class: "model-reset" }, "Reset")),
+      m.motion ? h("div", { class: "model-motion", hidden: "hidden" },
+        motionControl("lift", "Suspension", "Suspension: wheels down to up, 6 mm each way"),
+        motionControl("steer", "Steering", "Steering: full left to full right"),
+        h("button", { type: "button", class: "model-toggle model-cover-toggle", "aria-pressed": "true" }, "Top cover")) : "",
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
       m.caption ? h("figcaption", {}, m.caption, m.note ? h("span", { class: "model-fineprint" }, m.note) : "") : "");
   };
@@ -301,8 +315,13 @@
     if (!p) return;
     document.title = p.title + " | " + S.name;
     app.append(wrap(
-      h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p), h("p", { class: "lead" }, p.summary)),
-      cover(p),
+      // data.js "model" on a project: the 3D view takes the photo's place, right under the title,
+      // and the intro follows it, so the view is in sight as the page opens
+      p.model
+        ? [h("div", { class: "page-head has-model" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p)),
+          model(p.model, true), h("p", { class: "lead lead-after-model" }, p.summary)]
+        : [h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p), h("p", { class: "lead" }, p.summary)),
+          cover(p)],
       projectBody(p),
       back()));
   }
@@ -398,7 +417,8 @@
   const models = app.querySelectorAll("figure.model");
   if (models.length) {
     const load = () => { if (!document.querySelector("script[src='model-viewer.js']")) document.body.append(h("script", { src: "model-viewer.js" })); };
-    if ("IntersectionObserver" in window) {
+    if (app.querySelector("figure.model[data-eager]")) load(); // a model at the top of the page loads straight away
+    else if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "400px 0px" });
       models.forEach((m) => io.observe(m));
     } else load();

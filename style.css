@@ -285,6 +285,41 @@ img.zoom{cursor:zoom-in}
 .model-labels span.is-printed{border-color:var(--accent-dim)}
 .model-fineprint{display:block;margin-top:.35rem;font-size:.8rem;color:var(--muted);opacity:.8}
 @media (max-width:40rem){.model-stage{aspect-ratio:4 / 3}.model-controls{gap:.5rem}.model-controls span,.model-controls label{display:none}.model-play{min-width:0}}
+/* the 3D view at the top of a project page, in place of the photo */
+.page-head.has-model{padding:clamp(1.75rem,4.5vw,3rem) 0 0}
+.page-head.has-model .stack{margin-bottom:0}
+.model-top{margin:1.25rem 0 0}
+/* tall enough to fill the screen's width, short enough that the controls under it are in sight too */
+.model-top .model-stage{width:100%;box-sizing:border-box;aspect-ratio:16 / 9;max-height:max(22rem,calc(100vh - 26rem))}
+.lead-after-model{margin-top:1.75rem}
+/* until the model has loaded: a message and a small moving bar in the page's own colours */
+.model-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;font:400 .8rem/1.4 var(--mono);color:var(--muted);pointer-events:none}
+.model-loading::after{content:"";width:7rem;height:2px;background:var(--line);box-sizing:border-box;border-left:2.2rem solid var(--accent);animation:model-loading 1.1s ease-in-out infinite alternate}
+@keyframes model-loading{from{border-left-width:.4rem}to{border-left-width:7rem}}
+@media (prefers-reduced-motion: reduce){.model-loading::after{animation:none}}
+.model-ready .model-loading{display:none}
+.model-top:not(.model-ready) canvas,.model-top:not(.model-ready) .model-hint{visibility:hidden}
+/* no WebGL: a still image of the model, with a small note on it */
+.model-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+.model-note.is-small{inset:auto 0 0 0;display:block;padding:.45rem .9rem;font:400 .75rem/1.4 var(--mono);text-align:left;background:rgba(15,16,18,.85)}
+/* Suspension, Steering and Top cover: on/off toggles (a filled square when on) */
+.model-motion{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin-top:.7rem;font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.model-motion[hidden],.model-motion [hidden]{display:none}
+.model-toggle{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem;font:inherit;color:var(--text);background:none;border:1px solid var(--line);border-radius:4px;padding:.25rem .75rem;cursor:pointer}
+.model-toggle::before{content:"";width:.6rem;height:.6rem;border:1px solid var(--muted);border-radius:2px;box-sizing:border-box}
+.model-toggle:hover,.model-toggle:focus-visible{border-color:var(--accent);color:var(--accent-soft)}
+.model-toggle[aria-pressed=true]{border-color:var(--accent);color:var(--accent-soft)}
+.model-toggle[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
+.model-motion-range{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem}
+.model-motion-range input{width:7rem;accent-color:var(--accent);cursor:pointer}
+.model-failed .model-motion{display:none}
+@media (max-width:40rem){
+  .model-top .model-stage{aspect-ratio:4 / 3}
+  .model-motion{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .model-toggle,.model-motion-range{min-height:2.75rem}
+  .model-toggle{justify-content:center;gap:.4rem;padding:.25rem .35rem}
+  .model-motion-range{grid-column:span 3}.model-motion-range input{flex:1}
+}
 
 /* ---------- Projects still being built: status, facts, progress, roadmap, build log ---------- */
 .status{margin:.35rem 0 0;font:400 .8rem/1.6 var(--mono);color:var(--accent-soft)}

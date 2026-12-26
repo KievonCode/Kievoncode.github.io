@@ -10,9 +10,14 @@
        {"part": "FLTopArm", "copy": 1, "label": "Upper arm", "type": "printed" | "bought",
         "steps": [{"move": [x, y, z] mm, "from": 0..1, "to": 0..1}, ...]}
      For slider value t a step's progress is k = clamp((t - from) / (to - from), 0, 1),
-     smoothed to k*k*(3 - 2k); a part's offset is the sum of its steps. Parts only slide.
+     smoothed to k*k*(3 - 2k); a part's offset is the sum of its steps.
    - or, for older models (the Bot Brawl weapon mount), "moves" inside the model file:
        [[distance mm along the spin axis, from, to], ...]
+   Moving suspension and steering (data-motion="front-motion.js"): that module's solveFront(lift,
+   steer) gives one matrix per moving group, in the STEP file's own coordinates. A part with a
+   "motion" in the moves file is drawn with  translate(offset - c) * M * translate(c),  where c is
+   the centre the converter subtracted ("center" in the model file). With lift and steer at 0
+   every part is drawn with its offset alone, exactly as without the module.
    Drag to turn, pinch or the + and - buttons to zoom, hover or tap a part to name it. */
 (function () {
   // colours (linear-ish RGB 0..1): the site's purple for printed parts, metal gray for bought
@@ -57,9 +62,10 @@
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 
-  var VS = "attribute vec3 aPos;attribute vec3 aNrm;uniform mat4 uVP;uniform vec3 uOff;" +
+  // uM: the part's own matrix (its explode offset, plus the suspension or steering movement)
+  var VS = "attribute vec3 aPos;attribute vec3 aNrm;uniform mat4 uVP;uniform mat4 uM;" +
     "varying vec3 vN;varying vec3 vW;" +
-    "void main(){vec3 p=aPos*0.01+uOff;vW=p;vN=aNrm;gl_Position=uVP*vec4(p,1.);}";
+    "void main(){vec4 p=uM*vec4(aPos*0.01,1.);vW=p.xyz;vN=(uM*vec4(aNrm,0.)).xyz;gl_Position=uVP*p;}";
   var FS = "precision mediump float;uniform vec3 uCol;uniform vec3 uEye;uniform vec3 uKey;uniform vec3 uFill;uniform float uSpec;" +
     "varying vec3 vN;varying vec3 vW;" +
     "void main(){vec3 n=normalize(vN);vec3 v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;" +
@@ -68,7 +74,7 @@
     "float rim=0.12*pow(1.-max(dot(n,v),0.),3.);" +
     "gl_FragColor=vec4(uCol*d+vec3(s+rim),1.);}";
   // flat colour: outline edges, and the hidden "which part is under the pointer" pass
-  var LVS = "attribute vec3 aPos;uniform mat4 uVP;uniform vec3 uOff;void main(){gl_Position=uVP*vec4(aPos*0.01+uOff,1.);}";
+  var LVS = "attribute vec3 aPos;uniform mat4 uVP;uniform mat4 uM;void main(){gl_Position=uVP*(uM*vec4(aPos*0.01,1.));}";
   var LFS = "precision mediump float;uniform vec4 uCol;void main(){gl_FragColor=uCol;}";
 
   function program(gl, vs, fs) {
@@ -88,8 +94,13 @@
   function fail(fig, msg) {
     fig.classList.add("model-failed");
     var stage = fig.querySelector(".model-stage");
-    stage.querySelectorAll("canvas,.model-hint,.model-zoom").forEach(function (e) { e.remove(); });
-    var p = document.createElement("p"); p.className = "model-note"; p.textContent = msg; stage.append(p);
+    stage.querySelectorAll("canvas,.model-hint,.model-zoom,.model-loading").forEach(function (e) { e.remove(); });
+    var p = document.createElement("p"); p.className = "model-note"; p.textContent = msg;
+    if (fig.dataset.still) { // a still image of the model instead of the live view
+      var img = document.createElement("img"); img.className = "model-still"; img.src = fig.dataset.still;
+      img.alt = fig.dataset.stillAlt || ""; stage.prepend(img); p.className = "model-note is-small";
+    }
+    stage.append(p);
   }
   function getJSON(src) { return fetch(src).then(function (r) { if (!r.ok) throw r; return r.json(); }); }
   // The moves file as one entry per part. The grouped format ({"groups", "parts"}) gives each entry
@@ -102,9 +113,9 @@
       var steps = [];
       (e.groups || []).forEach(function (g) { steps = steps.concat(groups[g] || []); });
       steps = steps.concat(e.moves || []);
-      out.push({ part: e.part, copy: e.copy, label: e.label, type: e.type, steps: steps });
-      if (e.right) out.push({ part: e.right[0], copy: e.right[1], label: e.label, type: e.type, steps: steps.map(function (st) {
-        return { move: [st.move[0], st.move[1], -st.move[2]], from: st.from, to: st.to }; }) });
+      out.push({ part: e.part, copy: e.copy, label: e.label, type: e.type, steps: steps, motion: e.motion, groups: e.groups || [], side: "left" });
+      if (e.right) out.push({ part: e.right[0], copy: e.right[1], label: e.label, type: e.type, motion: e.motion, groups: e.groups || [], side: "right",
+        steps: steps.map(function (st) { return { move: [st.move[0], st.move[1], -st.move[2]], from: st.from, to: st.to }; }) });
     });
     return out;
   }
@@ -117,7 +128,10 @@
     var shade, flat;
     try { shade = program(gl, VS, FS); flat = program(gl, LVS, LFS); } catch (e) { return fail(fig, "The 3D view could not start."); }
 
-    Promise.all([getJSON(fig.dataset.src), fig.dataset.moves ? getJSON(fig.dataset.moves) : null]).then(function (r) {
+    // the suspension and steering module loads alongside the model; if it can't, the view still works without it
+    var motion = fig.dataset.motion ? import(new URL(fig.dataset.motion, document.baseURI).href).catch(function (e) {
+      console.warn("3D view: the suspension and steering module could not be loaded.", e); return null; }) : null;
+    Promise.all([getJSON(fig.dataset.src), fig.dataset.moves ? getJSON(fig.dataset.moves) : null, motion]).then(function (r) {
       var m = r[0], list = expand(r[1]), byKey = {};
       (list || []).forEach(function (e) { byKey[e.part + "#" + e.copy] = e; });
       var used = {};
@@ -136,7 +150,8 @@
           if (list && !e) console.warn("3D view: no entry in " + fig.dataset.moves + " for part \"" + q.part + "\" copy " + q.copy + "; it stays in place.");
           used[key] = 1; e = e || {};
           var kind = /tire/i.test(q.part) ? "tire" : e.type === "printed" ? "printed" : "bought";
-          info = { kind: kind, name: e.label || q.part, type: e.type || "", steps: e.steps || [] };
+          info = { kind: kind, name: e.label || q.part, type: e.type || "", steps: e.steps || [],
+            motion: e.motion || null, side: e.side || "left", cover: (e.groups || []).indexOf("cover") >= 0 };
         } else {     // older models: moves along the spin axis, coloured by kind
           info = { kind: q.kind, name: q.name, type: "", steps: (q.moves || []).map(function (mv) {
             return { move: [0, 0, mv[0]], from: mv[1], to: mv[2] }; }) };
@@ -150,11 +165,11 @@
       (list || []).forEach(function (e) {
         if (!used[e.part + "#" + e.copy]) console.warn("3D view: " + fig.dataset.moves + " lists \"" + e.part + "\" copy " + e.copy + ", but the model has no such part.");
       });
-      start(fig, canvas, gl, shade, flat, parts, m.up === "y" ? "y" : "z");
-    }).catch(function () { fail(fig, "The 3D model could not be loaded."); });
+      start(fig, canvas, gl, shade, flat, parts, m.up === "y" ? "y" : "z", r[2], m.center || [0, 0, 0]);
+    }).catch(function (e) { console.warn(e); fail(fig, "The 3D model could not be loaded."); });
   }
 
-  function start(fig, canvas, gl, shade, flat, parts, upAxis) {
+  function start(fig, canvas, gl, shade, flat, parts, upAxis, linkage, center) {
     var slider = fig.querySelector("input[type=range]"), stage = fig.querySelector(".model-stage");
     var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var UP = upAxis === "y" ? [0, 1, 0] : [0, 0, 1];
@@ -184,8 +199,54 @@
       p._t = t; p._o = o;
       return o;
     };
+
+    /* ----- suspension and steering: two values, lift and steer (mm), that go into one solve per frame ----- */
+    // Each toggle only drives its own value; the frame then solves the linkage once for both together.
+    var LIM = linkage && linkage.LIMITS ? linkage.LIMITS : { lift: 6, steer: 6 };
+    var motionVals = {
+      lift: { on: false, v: 0, phase: 0, period: 2500, offFrom: 0, offAt: 0 },   // wheels up and down, 2.5 s loop
+      steer: { on: false, v: 0, phase: 0, period: 4000, offFrom: 0, offAt: 0 }   // full left to full right, 4 s loop
+    };
+    var solved = null, solvedKey = "0:0", lastNow = 0;
+    var advanceMotion = function (now) { // moves lift and steer along; true while either is still changing
+      var dt = Math.min(50, lastNow ? now - lastNow : 0), busy = false; lastNow = now;
+      ["lift", "steer"].forEach(function (k) {
+        var s = motionVals[k];
+        if (reduced) return;                        // set by the small sliders instead
+        if (s.on) { s.phase += dt * 2 * Math.PI / s.period; s.v = LIM[k] * Math.sin(s.phase); busy = true; }
+        else if (s.v !== 0) {                       // easing back to 0 in half a second
+          var q = (now - s.offAt) / 500;
+          s.v = q >= 1 ? 0 : s.offFrom * (1 - ease(q)); busy = true;
+        }
+      });
+      return busy;
+    };
+    // the linkage matrices for the current lift and steer (none at all when both are 0)
+    var solve = function () {
+      var L = motionVals.lift.v, S = motionVals.steer.v, key = L + ":" + S;
+      if (key !== solvedKey) { solvedKey = key; solved = !linkage || (L === 0 && S === 0) ? null : linkage.solveFront(L, S); }
+      return solved;
+    };
+    // a part's matrix: translate(offset - c) * M * translate(c), or just its offset
+    var partMatrix = function (p) {
+      var o = offset(p), sol = p.motion ? solve() : null, M = null;
+      if (sol) M = sol.center[p.motion] || (p.side === "right" ? sol.right : sol.left)[p.motion] || null;
+      var m = p._m || (p._m = new Float32Array(16));
+      if (!M) { m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0], o[1], o[2], 1]); return m; }
+      var e = M.elements, c = center;
+      for (var i = 0; i < 12; i++) m[i] = (i % 4 === 3) ? 0 : e[i];
+      m[12] = e[0] * c[0] + e[4] * c[1] + e[8] * c[2] + e[12] - c[0] + o[0];
+      m[13] = e[1] * c[0] + e[5] * c[1] + e[9] * c[2] + e[13] - c[1] + o[1];
+      m[14] = e[2] * c[0] + e[6] * c[1] + e[10] * c[2] + e[14] - c[2] + o[2];
+      m[15] = 1;
+      return m;
+    };
     // framing: fit the assembly as it is right now, so the view widens as it explodes
     var goalKey = "", goalVal = null;
+    // with moving suspension and steering, keep room round the assembled model for the wheels to
+    // steer and move (about 150 x 75 x 250 mm, X Y Z), as the corners of that box
+    var room = [];
+    if (linkage) for (var ri = 0; ri < 8; ri++) room.push([ri & 1 ? 75 : -75, ri & 2 ? 37.5 : -37.5, ri & 4 ? 125 : -125]);
     var goal = function () { // the framing only changes with the slider or the canvas shape, so keep it
       var key = t + ":" + canvas.width + "x" + canvas.height;
       if (key !== goalKey) { goalKey = key; goalVal = fit(); }
@@ -217,6 +278,7 @@
           return [(p.lo[0] + p.hi[0]) / 2 + o[0] - c[0], (p.lo[1] + p.hi[1]) / 2 + o[1] - c[1], (p.lo[2] + p.hi[2]) / 2 + o[2] - c[2],
             Math.hypot(p.hi[0] - p.lo[0], p.hi[1] - p.lo[1], p.hi[2] - p.lo[2]) / 2];
         });
+        room.forEach(function (q) { balls.push([q[0] - c[0], q[1] - c[1], q[2] - c[2], 0]); });
         for (var a = 0; a < 12; a++) {
           var dv = dirOf(home.yaw + a * Math.PI / 6, home.pitch), rv = norm(cross(UP, dv)), uv = cross(dv, rv);
           balls.forEach(function (q) {
@@ -227,15 +289,16 @@
       }
       var dir = dirOf(home.yaw, home.pitch), rt = norm(cross(UP, dir)), upv = cross(dir, rt);
       var pts = [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      var add = function (q) {
+        var sx = dot(q, rt), sy = dot(q, upv);
+        pts.push([sx, sy, dot(q, dir)]);
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      };
       parts.forEach(function (p) {
         var o = offset(p);
-        for (var i = 0; i < 8; i++) {
-          var q = [(i & 1 ? p.hi : p.lo)[0] + o[0], (i & 2 ? p.hi : p.lo)[1] + o[1], (i & 4 ? p.hi : p.lo)[2] + o[2]];
-          var sx = dot(q, rt), sy = dot(q, upv);
-          pts.push([sx, sy, dot(q, dir)]);
-          x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
-        }
+        for (var i = 0; i < 8; i++) add([(i & 1 ? p.hi : p.lo)[0] + o[0], (i & 2 ? p.hi : p.lo)[1] + o[1], (i & 4 ? p.hi : p.lo)[2] + o[2]]);
       });
+      room.forEach(add);
       // aim at the middle of what is on screen, then back off until every corner fits
       var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = dot(c, dir), d = 0;
       pts.forEach(function (q) {
@@ -259,8 +322,7 @@
       return { eye: eye, view: view, vp: mul(perspective(FOV, canvas.width / canvas.height, d * 0.05, d * 4), view) };
     }
     function bindPart(prog, p, withNormals) {
-      var o = offset(p);
-      gl.uniform3f(prog.u.uOff, o[0], o[1], o[2]);
+      gl.uniformMatrix4fv(prog.u.uM, false, partMatrix(p));
       gl.bindBuffer(gl.ARRAY_BUFFER, p.pos); gl.vertexAttribPointer(prog.aPos, 3, gl.SHORT, false, 0, 0);
       if (withNormals) { gl.bindBuffer(gl.ARRAY_BUFFER, p.nrm); gl.vertexAttribPointer(prog.aNrm, 3, gl.BYTE, true, 0, 0); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.idx);
@@ -270,6 +332,7 @@
       raf = 0;
       resize();
       if (spin) yaw += 0.0035;
+      var animating = advanceMotion(performance.now());
       var g = goal(), moving = false, f = reduced ? 1 : 0.18;
       if (!cam) cam = { c: g.c.slice(), d: g.d };
       for (var k = 0; k < 3; k++) { var dc = g.c[k] - cam.c[k]; cam.c[k] += dc * f; if (Math.abs(dc) > 0.01) moving = true; }
@@ -293,6 +356,7 @@
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
       gl.enableVertexAttribArray(shade.aPos); gl.enableVertexAttribArray(shade.aNrm);
       parts.forEach(function (p, i) {
+        if (p.hidden) return;
         var col = COLORS[p.kind] || COLORS.blade;
         if (i === lit) col = col.map(function (c) { return c + (1 - c) * 0.45; }); // the part being named glows lighter
         gl.uniform3fv(shade.u.uCol, col);
@@ -309,15 +373,17 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.enableVertexAttribArray(flat.aPos);
       parts.forEach(function (p, i) {
+        if (p.hidden) return;
         gl.uniform4fv(flat.u.uCol, i === lit ? [1, 1, 1, 0.8] : LIGHT_EDGES[p.kind] ? [0.62, 0.64, 0.68, 0.55] : [0.06, 0.06, 0.08, 0.7]);
-        var o = offset(p); gl.uniform3f(flat.u.uOff, o[0], o[1], o[2]);
+        gl.uniformMatrix4fv(flat.u.uM, false, partMatrix(p));
         gl.bindBuffer(gl.ARRAY_BUFFER, p.edge); gl.vertexAttribPointer(flat.aPos, 3, gl.SHORT, false, 0, 0);
         gl.drawArrays(gl.LINES, 0, p.edgeCount);
       });
       gl.disable(gl.BLEND);
 
       placeLabels();
-      if (visible && (spin || moving || dragging || playing)) request();
+      if (visible && (spin || moving || dragging || playing || animating)) request();
+      else lastNow = 0; // so the next loop starts without a jump
     }
     var request = function () { if (!raf) raf = requestAnimationFrame(frame); };
 
@@ -349,6 +415,7 @@
       gl.uniformMatrix4fv(flat.u.uVP, false, vp);
       gl.enableVertexAttribArray(flat.aPos);
       parts.forEach(function (p, i) {
+        if (p.hidden) return;
         gl.uniform4f(flat.u.uCol, ((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 0, 1);
         bindPart(flat, p, false);
         gl.drawElements(gl.TRIANGLES, p.count, p.idxType, 0);
@@ -385,6 +452,8 @@
         var placed = [], order = [];
         tags.forEach(function (s, i) {
           if (!s) return;
+          s.hidden = !!parts[i].hidden;
+          if (s.hidden) return;
           if (!s._w) { s._w = s.offsetWidth; s._h = s.offsetHeight; } // measured once, not every frame
           var q = screenOf(parts[i]); order.push({ s: s, x: q[0], y: q[1], w: s._w, h: s._h });
         });
@@ -471,7 +540,9 @@
       if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(zoom * 1.2); return; }
       if (e.key === "n" || e.key === "N" || e.key === "p" || e.key === "P") {
         e.preventDefault(); var d = /n/i.test(e.key) ? 1 : -1;
-        picked = picked < 0 ? (d > 0 ? 0 : parts.length - 1) : (picked + d + parts.length) % parts.length;
+        var n = 0;
+        do { picked = picked < 0 ? (d > 0 ? 0 : parts.length - 1) : (picked + d + parts.length) % parts.length; }
+        while (parts[picked].hidden && ++n < parts.length);
         hover = -1; name(picked); return;
       }
       if (e.key === "Escape" && picked >= 0) { picked = -1; name(-1); }
@@ -505,9 +576,54 @@
       // names are only readable with the parts apart, so turning them on explodes the assembly
       if (showAll && t < 0.5 && !playing && play) play.click();
     });
+    /* ----- Suspension, Steering and Top cover ----- */
+    // Suspension and Steering never start by themselves. With reduced motion turned on, two small
+    // sliders set lift and steer instead of the looping animations.
+    var motionRow = fig.querySelector(".model-motion"), coverBtn = fig.querySelector(".model-cover-toggle");
+    var coverParts = parts.filter(function (p) { return p.cover; });
+    var setCover = function (show) {
+      coverParts.forEach(function (p) { p.hidden = !show; });
+      if (coverBtn) coverBtn.setAttribute("aria-pressed", String(show));
+      if (picked >= 0 && parts[picked].hidden) { picked = -1; name(-1); }
+      if (hover >= 0 && parts[hover].hidden) hover = -1;
+      request();
+    };
+    // the cover stays as it is until its own button is pressed
+    var setMotion = function (k, on) {
+      var s = motionVals[k];
+      if (reduced || s.on === on) return;
+      s.on = on;
+      if (on) { s.phase = Math.asin(Math.max(-1, Math.min(1, s.v / LIM[k]))); } // carries on from where it is, no jump
+      else { s.offFrom = s.v; s.offAt = performance.now(); }
+      var b = fig.querySelector(".model-toggle[data-motion=" + k + "]");
+      if (b) b.setAttribute("aria-pressed", String(on));
+      request();
+    };
+    if (motionRow && linkage) {
+      motionRow.hidden = false;
+      fig.querySelectorAll(".model-toggle[data-motion]").forEach(function (b) {
+        if (reduced) { b.hidden = true; return; }
+        b.addEventListener("click", function () { setMotion(b.dataset.motion, b.getAttribute("aria-pressed") !== "true"); });
+      });
+      fig.querySelectorAll(".model-motion-range").forEach(function (l) {
+        if (!reduced) return;
+        l.hidden = false;
+        var inp = l.querySelector("input"), k = l.dataset.motion;
+        inp.min = -LIM[k]; inp.max = LIM[k];
+        inp.addEventListener("input", function () { motionVals[k].v = +inp.value; request(); });
+      });
+    }
+    if (coverBtn) {
+      if (!coverParts.length) coverBtn.hidden = true;
+      coverBtn.addEventListener("click", function () { setCover(coverBtn.getAttribute("aria-pressed") !== "true"); });
+    }
+
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {
       stopPlay(); yaw = home.yaw; pitch = home.pitch; spin = canSpin; zoom = 1; picked = hover = -1; name(-1); setT(0);
+      setMotion("lift", false); setMotion("steer", false);
+      if (reduced) fig.querySelectorAll(".model-motion-range input").forEach(function (inp) { inp.value = 0; motionVals.lift.v = motionVals.steer.v = 0; });
+      if (coverParts.length) setCover(true);
     });
 
     // only draw while the viewer is on screen
@@ -519,7 +635,8 @@
     visible = true; request();
     // for checking the viewer from the browser console or a test: the part list and the offsets
     fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
-      still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf };
+      still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf,
+      motion: motionVals, setMotion: setMotion, setCover: setCover, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
   }
 
   document.querySelectorAll("figure.model[data-src]").forEach(setup);
