@@ -97,7 +97,7 @@ window.SITE = {
           ],
           photos: [] },
         { heading: "Front End", text: [
-          "The first part of the car I modeled was the front left corner. I then mirrored it to make the right side and designed the front chassis section, the steering and the inboard front suspension, and added a smooth top cover, so the model at the top of this page shows the whole front of the car, with 166 parts. I also built CAD models of the bought parts, like the bearings, screws, ball joints, axles, shocks and tires, so everything can be fitted together before I order anything."],
+          "The first part of the car I modeled was the front left corner. I then mirrored it to make the right side and designed the front chassis section, the steering and the inboard front suspension, and added a smooth top cover, so the model at the top of this page shows the whole front of the car, with 168 parts. I also built CAD models of the bought parts, like the bearings, screws, ball joints, axles, shocks and tires, so everything can be fitted together before I order anything."],
           photos: [] },
         { heading: "Progress So Far", id: "progress",
           progress: [
@@ -109,7 +109,8 @@ window.SITE = {
               "Designed separate bolted shock mounts with several mounting holes",
               "Chose the shocks: 53 mm long RC shocks",
               "Added a smooth top cover, held by four screws, and shaped the chassis sides to blend into it",
-              "Checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering"] },
+              "Checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering",
+              "Supported the right steering pivot pin at both ends, and filled in old screw cutouts in the chassis side walls"] },
             { status: "Done", title: "Front left corner CAD, December 2026", items: [
               "Chose the scale, tires and overall layout",
               "Modeled the front left corner in SolidWorks: rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints (25 parts)",
@@ -128,7 +129,7 @@ window.SITE = {
         { heading: "How It’s Designed", text: [
           "The front chassis section is a 50 x 50 mm square tube with 3 mm walls. The suspension arm mounts sit inside the tube, so the outside stays smooth. A smooth top cover, held by four screws, sits on top, and I shaped the chassis sides to blend into it.",
           "The suspension is a double wishbone setup with inboard, F1 style shocks. A pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis. The shock mounts are separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis. The shocks are 53 mm long RC shocks.",
-          "For the steering, one bar on two short swinging arms, running on small bearings, steers both front wheels. A long rod will connect it to the servo. I checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering. In the 3D view at the top of the page, the Suspension and Steering buttons show this normal suspension and steering moving through that range.",
+          "For the steering, one bar on two short swinging arms, running on small bearings, steers both front wheels. A long rod will connect it to the servo. The right arm’s pivot pin is held at both ends, by the chassis floor and by a small bar from the side wall. I checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering. In the 3D view at the top of the page, the Suspension and Steering buttons show this normal suspension and steering moving through that range.",
           "I gave the upper and lower arms an upside down airfoil shape. The lower arm is slightly longer than the upper one, 43.7 mm against 43 mm, which gives the wheel about 1.6 degrees of negative camber.",
           "The tires are bought RC tires, 64 mm across and 27 mm wide, and I designed the rims myself to fit them. Before ordering anything, I modeled the bought parts in CAD, so I can check that everything fits together in the assembly first."],
           photos: [] },
@@ -148,6 +149,10 @@ window.SITE = {
         { heading: "Build Log", id: "build-log",
           // newest entry first
           log: [
+            { date: "December 26, 2026", title: "Steering pin support", items: [
+              "Added a small bar to the front chassis that holds the top of the right steering pivot pin, so the pin is held at both ends",
+              "Made that pin longer, and added a cap on top and a spacer ring under the bar",
+              "Filled in old screw cutouts in the chassis side walls"] },
             { date: "December 26, 2026", title: "The whole front end is modeled", items: [
               "Mirrored the front left corner to make the right side",
               "Designed the front chassis section around a 50 x 50 mm square tube with 3 mm walls. The arm mounts sit inside it, so the outside stays smooth",

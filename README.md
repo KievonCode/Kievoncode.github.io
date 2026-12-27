@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/FrontAssembly_with-cover_website.step` (a new name also works: change the path near the top of
+   `_cad/step/FrontAssembly_with-pin-support_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
