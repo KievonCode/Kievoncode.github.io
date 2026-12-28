@@ -236,7 +236,8 @@
     var motionVals = {
       lift: { on: false, v: 0, phase: 0, period: 2500, offFrom: 0, offAt: 0 },   // wheels up and down, 2.5 s loop
       steer: { on: false, v: 0, phase: 0, period: 4000, offFrom: 0, offAt: 0 },  // full left to full right, 4 s loop
-      roll: { on: false, v: 0, offFrom: 0, offAt: 0 }   // Drive only: the left wheel this much higher, the right this much lower
+      roll: { on: false, v: 0, offFrom: 0, offAt: 0 },  // Drive only: the left wheel this much higher, the right this much lower
+      pitch: { on: false, v: 0, offFrom: 0, offAt: 0 }  // Drive only: the rear wheels this much higher than the front ones
     };
     var solved = null, solvedKey = "0:0", lastNow = 0;
     /* ----- Drive: a lap of a made-up track, worked out like a simple lap-time simulation ----- */
@@ -355,8 +356,8 @@
         at: function (sc) { return { n: lerp(n, sc), kp: lerp(kp, sc), phi: lerp(phi, sc), step: lerp(step, sc), v: lerp(v, sc), kc: lerp(kc, sc), delta: lerp(delta, sc) }; } };
     })();
     var clampTo = function (x, m) { return Math.max(-m, Math.min(m, x)); };
-    var drive = { on: false, startAt: 0, from: { lift: 0, steer: 0, roll: 0 }, sc: 600, v: 0, ax: 0,
-      lift: 0, liftV: 0, roll: 0, rollV: 0, steer: 0 };
+    var drive = { on: false, startAt: 0, from: { lift: 0, steer: 0, roll: 0, pitch: 0 }, sc: 600, v: 0, ax: 0,
+      lift: 0, liftV: 0, rear: 0, rearV: 0, roll: 0, rollV: 0, steer: 0 };
     var driveStep = function (dt) { // one small step of the car along the lap (dt in seconds)
       var R = RACE, here = R.at(drive.sc), v0 = drive.v;
       var lat = v0 * v0 * Math.abs(here.kp) / R.GRIP, acc = R.ACCEL * Math.sqrt(Math.max(0, 1 - lat * lat));
@@ -370,6 +371,9 @@
       var w = 2 * Math.PI * 2.4, z = 0.75;
       var liftT = Math.max(-1.4, Math.min(3, -drive.ax / R.BRAKE * 3)), rollT = clampTo(ay / R.GRIP * 2.8, 3.2);
       drive.liftV += (w * w * (liftT - drive.lift) - 2 * z * w * drive.liftV) * dt; drive.lift += drive.liftV * dt;
+      // the rear does the opposite: it rises under braking and squats under acceleration
+      var rearT = Math.max(-2.4, Math.min(1.8, drive.ax / R.BRAKE * 3));
+      drive.rearV += (w * w * (rearT - drive.rear) - 2 * z * w * drive.rearV) * dt; drive.rear += drive.rearV * dt;
       drive.rollV += (w * w * (rollT - drive.roll) - 2 * z * w * drive.rollV) * dt; drive.roll += drive.rollV * dt;
       wheelSpin.angle = (wheelSpin.angle + drive.v * dt / 32) % (2 * Math.PI); // 32 mm tire radius: rolls, never slides
     };
@@ -383,6 +387,10 @@
       var l = wheel(1, 0), r = wheel(-1, 2.1);
       return { lift: (l + r) / 2, roll: (l - r) / 2 };
     };
+    var rearBump = function () { // the same fine ripple, reaching the rear wheels one wheelbase later
+      var sc = drive.sc - RACE.WB;
+      return 0.1 * Math.sin(sc * 0.019 + 1) + 0.05 * Math.sin(sc * 0.047 + 1.7);
+    };
     var advanceMotion = function (now) { // moves lift and steer along; true while either is still changing
       var dt = Math.min(50, lastNow ? now - lastNow : 0), busy = false; lastNow = now;
       if (wheelSpin.stop) { // rolling to a stop at a whole turn, so the wheels end exactly where they started
@@ -394,12 +402,14 @@
         for (var left = dt / 1000; left > 1e-6; left -= 0.008) driveStep(Math.min(0.008, left));
         var mix = ease((now - drive.startAt) / 500), b = driveBumps();
         var p = { lift: clampTo(drive.lift + b.lift, LIM.lift), steer: drive.steer, roll: clampTo(drive.roll + b.roll, 3.5) };
+        p.pitch = clampTo(drive.rear + rearBump(), LIM.lift) - p.lift;
         motionVals.lift.v = drive.from.lift + (p.lift - drive.from.lift) * mix;
         motionVals.steer.v = drive.from.steer + (p.steer - drive.from.steer) * mix;
         motionVals.roll.v = drive.from.roll + (p.roll - drive.from.roll) * mix;
+        motionVals.pitch.v = drive.from.pitch + (p.pitch - drive.from.pitch) * mix;
         return true;
       }
-      ["lift", "steer", "roll"].forEach(function (k) {
+      ["lift", "steer", "roll", "pitch"].forEach(function (k) {
         var s = motionVals[k];
         if (reduced) return;                        // set by the small sliders instead
         if (s.on) { s.phase += dt * 2 * Math.PI / s.period; s.v = LIM[k] * Math.sin(s.phase); busy = true; }
@@ -418,9 +428,15 @@
       return solved;
     };
     // a part's matrix: translate(offset - c) * M * translate(c), or just its offset
-    // wheel spin: one angle for both wheels, each turning about its own axle (in STEP coordinates)
-    var axles = {};
-    parts.forEach(function (p) { if (p.axle) axles[p.side] = p.axle; });
+    // wheel spin: one angle for all wheels, each turning about its own axle (in STEP coordinates)
+    // The rear wheels ("motion": "rearWheel" in the moves file) have no suspension in CAD yet. They only
+    // go straight up and down: with the front ones for the Suspension button, on their own while driving.
+    var axles = {}, axleOf = function (p) { return p.motion === "rearWheel" ? "rear-" + p.side : p.side; };
+    parts.forEach(function (p) { if (p.axle) axles[axleOf(p)] = p.axle; });
+    var rearLift = function (side) { // mm; roll is scaled by the track width, so all four tires sit on one flat ground
+      var a = axles["rear-" + side], f = axles.left, Ro = motionVals.roll.v;
+      return motionVals.lift.v + motionVals.pitch.v + (a && f ? Ro * a.at[2] / f.at[2] : 0);
+    };
     var wheelSpin = { angle: 0, stop: null }, spinKey = null, spinMats = {};
     var spinMatrix = function (side) { // rotation by wheelSpin.angle about that side's axle
       if (spinKey !== wheelSpin.angle) { spinKey = wheelSpin.angle; spinMats = {}; }
@@ -436,10 +452,11 @@
       var o = offset(p), sol = p.motion ? solve() : null, M = null;
       if (sol) M = sol.center[p.motion] || (p.side === "right" ? sol.right : sol.left)[p.motion] || null;
       var m = p._m || (p._m = new Float32Array(16));
-      var spinning = p.wheel && wheelSpin.angle !== 0 && axles[p.side];
+      if (p.motion === "rearWheel") M = { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, rearLift(p.side), 0, 1] };
+      var spinning = p.wheel && wheelSpin.angle !== 0 && axles[axleOf(p)];
       if (!M && !spinning) { m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0], o[1], o[2], 1]); return m; }
       var e = M ? M.elements : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], c = center;
-      if (spinning) e = mul(e, spinMatrix(p.side)); // spin first, then the knuckle carries the wheel
+      if (spinning) e = mul(e, spinMatrix(axleOf(p))); // spin first, then the knuckle carries the wheel
       for (var i = 0; i < 12; i++) m[i] = (i % 4 === 3) ? 0 : e[i];
       m[12] = e[0] * c[0] + e[4] * c[1] + e[8] * c[2] + e[12] - c[0] + o[0];
       m[13] = e[1] * c[0] + e[5] * c[1] + e[9] * c[2] + e[13] - c[1] + o[1];
@@ -558,9 +575,11 @@
           d[o++] = sc + s - base; d[o++] = T.HALF * side; d[o++] = kerb; d[o++] = end;
         }
       }
-      // the ground follows the wheels: up and down with lift, tilted with roll (left wheel up by roll)
-      var L = motionVals.lift.v, Ro = motionVals.roll.v, phi = Math.atan2(-Ro, T.track), cs = Math.cos(phi), sn = Math.sin(phi);
-      var M = new Float32Array([1, 0, 0, 0, 0, cs, sn, 0, 0, -sn, cs, 0, 0, L + T.y * (1 - cs), -T.y * sn, 1]);
+      // the ground follows the wheels: up and down with lift, tilted sideways with roll (left wheel up by
+      // roll) and front to back with pitch, so it touches all four tires
+      var L = motionVals.lift.v, rear = axles["rear-left"];
+      var side = motionVals.roll.v / T.track, fore = rear ? motionVals.pitch.v / (rear.at[0] - axles.left.at[0]) : 0;
+      var M = new Float32Array([1, fore, 0, 0, 0, 1, 0, 0, 0, side, 1, 0, 0, L - T.x * fore, 0, 1]);
       gl.useProgram(T.prog.p);
       gl.uniformMatrix4fv(T.prog.u.uVP, false, vp); gl.uniformMatrix4fv(T.prog.u.uM, false, M);
       gl.uniform1f(T.prog.u.uFade, T.fade * Math.max(0, 1 - t * 3)); gl.uniform1f(T.prog.u.uHalf, T.HALF);
@@ -876,12 +895,12 @@
       var now = performance.now();
       if (on) {
         setMotion("lift", false); setMotion("steer", false);
-        drive.from = { lift: motionVals.lift.v, steer: motionVals.steer.v, roll: motionVals.roll.v }; drive.startAt = now;
+        drive.from = { lift: motionVals.lift.v, steer: motionVals.steer.v, roll: motionVals.roll.v, pitch: motionVals.pitch.v }; drive.startAt = now;
         // pull away from a standstill where it last stopped, body level
-        drive.v = 0; drive.ax = 0; drive.lift = drive.liftV = drive.roll = drive.rollV = 0; drive.steer = RACE.at(drive.sc).kp ? drive.steer : 0;
+        drive.v = 0; drive.ax = 0; drive.lift = drive.liftV = drive.rear = drive.rearV = drive.roll = drive.rollV = 0; drive.steer = RACE.at(drive.sc).kp ? drive.steer : 0;
         wheelSpin.stop = null;
       } else {
-        ["lift", "steer", "roll"].forEach(function (k) { motionVals[k].offFrom = motionVals[k].v; motionVals[k].offAt = now; });
+        ["lift", "steer", "roll", "pitch"].forEach(function (k) { motionVals[k].offFrom = motionVals[k].v; motionVals[k].offAt = now; });
         if (wheelSpin.angle !== 0) { // slow down from the current speed and stop at the next whole turn (at least half a turn on)
           var T = 2 * Math.PI, a0 = wheelSpin.angle, to = Math.ceil(a0 / T) * T;
           if (to - a0 < T / 2) to += T;

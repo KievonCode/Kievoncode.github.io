@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/FrontAssembly_with-pin-support_website.step` (a new name also works: change the path near the top of
+   `_cad/step/CarAssembly_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
@@ -85,12 +85,15 @@ next item `"In progress"` and add a build log entry for it.
    - `motion` is the suspension or steering group the part moves with when Suspension or Steering
      is on: `knuckle`, `upperArm`, `lowerArm`, `steeringLink`, `pushrod`, `pivot`, `shockShaft`,
      `shockBody`, or the centre groups `steeringBar`, `steeringArmLeft`, `steeringArmRight`,
-     `servoRod`, `servoRodEnd`. Leave it out and the part never moves with them. The linkage itself
+     `servoRod`, `servoRodEnd`, or `rearWheel` for the rear wheel parts. `rearWheel` is a placeholder
+     until the rear suspension is designed: those parts only move straight up and down (with the front
+     wheels for Suspension, on their own while driving), roll with Drive and never steer. Leave it out
+     and the part never moves with them. The linkage itself
      is in `front-motion.js` (tested code, kept as it is; `three-math.js` gives it the three.js
      maths it needs). Its points are in the STEP file's own mm, so if the suspension geometry
      changes in CAD, that file needs new points.
-   - Parts in the `cover` group (the top cover and its four screws) are the ones the Top cover
-     button shows and hides.
+   - Parts in the `cover` group (the front cover, the top cover with the halo, and their screws) are
+     the ones the Top cover button shows and hides.
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).
