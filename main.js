@@ -113,7 +113,7 @@
   // Optional keys: moves (a separate moves file), poster (still image shown until the viewer
   // loads), view ("x,y,z" camera direction), spin:false (no slow turn), labels:true (part names),
   // labelParts (with many parts, the Labels button names only these), note (small print under it),
-  // motion (the suspension and steering module: adds the Suspension, Steering and Top cover controls).
+  // motion (the suspension and steering module: adds the Suspension, Steering, cover and Drive controls).
   // top = true: the model is at the top of its page, in place of the photo. It loads straight away,
   // shows a loading message instead of the still image, and shows the still only if WebGL can't run.
   const model = (m, top) => {
@@ -146,7 +146,10 @@
       m.motion ? h("div", { class: "model-motion", hidden: "hidden" },
         motionControl("lift", "Suspension", "Suspension: wheels down to up, 6 mm each way"),
         motionControl("steer", "Steering", "Steering: full left to full right"),
-        h("button", { type: "button", class: "model-toggle model-cover-toggle", "aria-pressed": "true" }, "Top cover"),
+        // the two covers show and hide separately: the front cover over the front suspension, and the
+        // main cover with the halo ("topCover" group in the moves file)
+        h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "front", "aria-pressed": "true" }, "Front cover"),
+        h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "main", "aria-pressed": "true" }, "Main cover"),
         // Drive: plays a lap of made-up track driving (turns Suspension and Steering off)
         h("button", { type: "button", class: "model-toggle model-drive", "aria-pressed": "false" }, "Drive")) : "",
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",

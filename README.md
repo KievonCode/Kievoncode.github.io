@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/CarAssembly_website.step` (a new name also works: change the path near the top of
+   `_cad/step/CarAssembly_with-steering-nuts_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
@@ -93,7 +93,8 @@ next item `"In progress"` and add a build log entry for it.
      maths it needs). Its points are in the STEP file's own mm, so if the suspension geometry
      changes in CAD, that file needs new points.
    - Parts in the `cover` group (the front cover, the top cover with the halo, and their screws) are
-     the ones the Top cover button shows and hides.
+     the ones the cover buttons show and hide. Main cover shows and hides the ones also in the
+     `topCover` group (the top cover with the halo and its screws); Front cover shows and hides the rest.
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).

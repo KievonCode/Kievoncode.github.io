@@ -73,14 +73,14 @@ window.SITE = {
       model: {
         src: "models/front.json",
         moves: "models/front-moves.json",
-        motion: "front-motion.js",                       // adds the Suspension, Steering, Top cover and Drive controls
+        motion: "front-motion.js",                       // adds the Suspension, Steering, Front cover, Main cover and Drive controls
         wheelParts: ["Tire, 64 x 27 mm", "Rim", "Wheel nut, M4", "Wheel hex, 12 mm",
           "Rear tire, 64 x 27 mm", "Rear rim", "Rear wheel nut, M4", "Rear wheel hex, 12 mm"],   // these spin while Drive plays
         poster: "images/rc-car-front-cover-still.png",   // shown only if the browser can't run the 3D view
         view: "-1,0.6,0.9", labels: true,
         // the Labels button names only these parts (hover or tap names any part)
         labelParts: ["Top cover and halo", "Front cover", "Front chassis", "Mid chassis", "Rear chassis", "Tire, 64 x 27 mm",
-          "Upper arm", "Lower arm", "Pushrod", "Shock body", "Steering bar"],
+          "Front hub cover", "Upper arm", "Lower arm", "Pushrod", "Shock body", "Steering bar"],
         alt: "3D model of the car so far",
         caption: "The car so far - drag to rotate, slide or press Play to explode the assembly, turn on Suspension or Steering to see them move or press Drive, tap a part to see what it is",
         note: "The rear suspension and wings aren’t designed yet, so the rear wheels are placeholders at an estimated position. The shocks have no springs, and the shocks and tires are approximate shapes.",
@@ -91,7 +91,7 @@ window.SITE = {
           "I’m designing a radio controlled, open wheel formula-style car from scratch. It is about 1/10 scale, and most of its structure will be 3D printed. It is my own design and doesn’t follow any competition’s rules.",
           "The goal is a small platform for vehicle dynamics, aerodynamics and control. First I want a car that drives well, and then I’ll add moving aerodynamics, active suspension, torque vectoring and self driving."],
           facts: [
-            ["Size", "40 to 50 cm long, and about 222 mm wide at the front over the tires"],
+            ["Size", "40 to 50 cm long, and about 226 mm wide at the front over the tires"],
             ["Tires", "Bought RC tires, 64 mm across and 27 mm wide, on rims I design myself"],
             ["Suspension", "Double wishbones with inboard, F1 style shocks worked by push and pull rods. The shocks are 53 mm long RC shocks."],
             ["Tools", "SolidWorks for CAD, and 3D printing at Western University’s Morrissette Entrepreneurship makerspace. I plan to use Ansys for FEA and CFD."]
@@ -106,7 +106,8 @@ window.SITE = {
               "Designed the mid and rear chassis, with sidepods and a ground effect floor built in",
               "Designed a one piece top cover with a halo, roll hoop, camera mount and fin, held by six screws",
               "Joined the front and mid chassis with six screws, and joined the mid and rear chassis with six more",
-              "Checked in CAD that the front tires clear the body with the wheels moving 6 mm up and down, at full steering"] },
+              "Checked in CAD that the front tires clear the body with the wheels moving 6 mm up and down, at full steering",
+              "Designed a printed cover for each front hub that looks like an F1 brake duct"] },
             { status: "Done", title: "Front end CAD, December 26, 2026", items: [
               "Mirrored the front left corner to make the right side",
               "Designed the front chassis section, a 50 x 50 mm square tube with 3 mm walls",
@@ -134,7 +135,8 @@ window.SITE = {
           photos: [] },
         { heading: "How It’s Designed", text: [
           "The front chassis section is a 50 x 50 mm square tube with 3 mm walls. The suspension arm mounts sit inside the tube, so the outside stays smooth. A smooth top cover, held by four screws, sits on top, and I shaped the chassis sides to blend into it.",
-          "The rest of the chassis is two more printed pieces, a mid section and a rear section. The sidepods and the floor are part of them. The floor has fences at the front and tunnels underneath that rise into a diffuser at the back, like a 2022 F1 car, while the halo, roll hoop and body follow the 2021 shape. One top cover closes the car and comes off with six screws. The model at the top of this page has 215 parts.",
+          "The rest of the chassis is two more printed pieces, a mid section and a rear section. The sidepods and the floor are part of them. The floor has fences at the front and tunnels underneath that rise into a diffuser at the back, like a 2022 F1 car, while the halo, roll hoop and body follow the 2021 shape. One top cover closes the car and comes off with six screws. The model at the top of this page has 219 parts.",
+          "Each front hub has a printed cover shaped like an F1 brake duct, with a scoop in front of the axle and a round plate behind the wheel. The ball joint screws hold it on, and a hole in it lets a hex key reach the axle.",
           "The suspension is a double wishbone setup with inboard, F1 style shocks. A pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis. The shock mounts are separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis. The shocks are 53 mm long RC shocks.",
           "For the steering, one bar on two short swinging arms, running on small bearings, steers both front wheels. A long rod will connect it to the servo. The right arm’s pivot pin is held at both ends, by the chassis floor and by a small bar from the side wall. I checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering. In the 3D view at the top of the page, the Suspension and Steering buttons show this normal suspension and steering moving through that range.",
           "I gave the upper and lower arms an upside down airfoil shape. The lower arm is slightly longer than the upper one, 43.7 mm against 43 mm, which gives the wheel about 1.6 degrees of negative camber.",
@@ -156,6 +158,11 @@ window.SITE = {
         { heading: "Build Log", id: "build-log",
           // newest entry first
           log: [
+            { date: "December 27, 2026", title: "Front hub covers", items: [
+              "Designed a printed cover for each front hub, with a scoop in front of the axle and a slot that points air into the wheel",
+              "Made each front hub 2 mm longer, so the axle clears the ball joint screws",
+              "Lined up the front cover with the sidepods, so the tops sit flush",
+              "Added a lock nut and a longer screw to each front steering ball joint"] },
             { date: "December 27, 2026", title: "Chassis, floor and top cover", items: [
               "Designed the mid and rear chassis, with the sidepods and a ground effect floor built in",
               "Shaped the floor with fences at the front, tunnels underneath and a diffuser at the back",

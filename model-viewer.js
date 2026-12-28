@@ -165,7 +165,9 @@
           used[key] = 1; e = e || {};
           var kind = /tire/i.test(q.part) ? "tire" : e.type === "printed" ? "printed" : "bought";
           info = { kind: kind, name: e.label || q.part, type: e.type || "", steps: e.steps || [],
-            motion: e.motion || null, side: e.side || "left", cover: (e.groups || []).indexOf("cover") >= 0 };
+            motion: e.motion || null, side: e.side || "left", cover: (e.groups || []).indexOf("cover") >= 0,
+            // which cover button shows and hides it: "main" for the top cover with the halo, "front" for the rest
+            coverSet: (e.groups || []).indexOf("cover") < 0 ? null : (e.groups || []).indexOf("topCover") >= 0 ? "main" : "front" };
         } else {     // older models: moves along the spin axis, coloured by kind
           info = { kind: q.kind, name: q.name, type: "", steps: (q.moves || []).map(function (mv) {
             return { move: [0, 0, mv[0]], from: mv[1], to: mv[2] }; }) };
@@ -863,19 +865,20 @@
       // names are only readable with the parts apart, so turning them on explodes the assembly
       if (showAll && t < 0.5 && !playing && play) play.click();
     });
-    /* ----- Suspension, Steering and Top cover ----- */
+    /* ----- Suspension, Steering, covers and Drive ----- */
     // Suspension and Steering never start by themselves. With reduced motion turned on, two small
     // sliders set lift and steer instead of the looping animations.
-    var motionRow = fig.querySelector(".model-motion"), coverBtn = fig.querySelector(".model-cover-toggle");
+    var motionRow = fig.querySelector(".model-motion"), coverBtns = fig.querySelectorAll(".model-cover-toggle");
     var coverParts = parts.filter(function (p) { return p.cover; });
-    var setCover = function (show) {
-      coverParts.forEach(function (p) { p.hidden = !show; });
-      if (coverBtn) coverBtn.setAttribute("aria-pressed", String(show));
+    // setCover(show) shows or hides both covers; setCover(show, "front" or "main") just that one
+    var setCover = function (show, which) {
+      coverParts.forEach(function (p) { if (!which || p.coverSet === which) p.hidden = !show; });
+      coverBtns.forEach(function (b) { if (!which || b.dataset.cover === which) b.setAttribute("aria-pressed", String(show)); });
       if (picked >= 0 && parts[picked].hidden) { picked = -1; name(-1); }
       if (hover >= 0 && parts[hover].hidden) hover = -1;
       request();
     };
-    // the cover stays as it is until its own button is pressed
+    // each cover stays as it is until its own button is pressed
     var setMotion = function (k, on) {
       var s = motionVals[k];
       if (reduced || s.on === on) return;
@@ -888,7 +891,7 @@
       request();
     };
     // Drive turns Suspension and Steering off and plays the lap; pressing it again stops it and the
-    // wheels ease back to rest. The top cover stays as it is.
+    // wheels ease back to rest. The covers stay as they are.
     var driveBtn = fig.querySelector(".model-drive");
     function setDrive(on) {
       if (reduced || drive.on === on) return;
@@ -930,10 +933,11 @@
         inp.addEventListener("input", function () { motionVals[k].v = +inp.value; request(); });
       });
     }
-    if (coverBtn) {
-      if (!coverParts.length) coverBtn.hidden = true;
-      coverBtn.addEventListener("click", function () { setCover(coverBtn.getAttribute("aria-pressed") !== "true"); });
-    }
+    coverBtns.forEach(function (b) {
+      var which = b.dataset.cover;
+      if (!coverParts.some(function (p) { return p.coverSet === which; })) { b.hidden = true; return; }
+      b.addEventListener("click", function () { setCover(b.getAttribute("aria-pressed") !== "true", which); });
+    });
 
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {
