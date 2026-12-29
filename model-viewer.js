@@ -17,7 +17,8 @@
    steer) gives one matrix per moving group, in the STEP file's own coordinates. A part with a
    "motion" in the moves file is drawn with  translate(offset - c) * M * translate(c),  where c is
    the centre the converter subtracted ("center" in the model file). With lift and steer at 0
-   every part is drawn with its offset alone, exactly as without the module.
+   every part is drawn with its offset alone, exactly as without the module. rear-motion.js does the
+   same for the rear suspension (solveRear), and lists the drivetrain parts that turn with the wheels.
    Drag to turn, pinch or the + and - buttons to zoom, hover or tap a part to name it. */
 (function () {
   // colours (linear-ish RGB 0..1): the site's purple for printed parts, metal gray for bought
@@ -377,7 +378,7 @@
       var rearT = Math.max(-2.4, Math.min(1.8, drive.ax / R.BRAKE * 3));
       drive.rearV += (w * w * (rearT - drive.rear) - 2 * z * w * drive.rearV) * dt; drive.rear += drive.rearV * dt;
       drive.rollV += (w * w * (rollT - drive.roll) - 2 * z * w * drive.rollV) * dt; drive.roll += drive.rollV * dt;
-      wheelSpin.angle = (wheelSpin.angle + drive.v * dt / 32) % (2 * Math.PI); // 32 mm tire radius: rolls, never slides
+      wheelSpin.angle = (wheelSpin.angle + drive.v * dt / 32) % (182 * Math.PI); // 32 mm tire radius: rolls, never slides (91 turns: the gears are back at their start too)
     };
     var driveBumps = function () { // the surface under each front wheel: a fine ripple, and kerb rumble
       var sc = drive.sc, here = RACE.at(sc), half = track ? track.track : 96.6, kerb = Math.abs(here.kc) > 1 / 1700;
@@ -424,17 +425,30 @@
     };
     // the linkage matrices for the current lift and steer (none at all when both are 0)
     var solve = function () {
-      var L = motionVals.lift.v, S = motionVals.steer.v, Ro = motionVals.roll.v, key = L + ":" + S + ":" + Ro;
+      var L = motionVals.lift.v, S = motionVals.steer.v, Ro = motionVals.roll.v, Pi = motionVals.pitch.v, key = L + ":" + S + ":" + Ro + ":" + Pi;
       var lim = function (x) { return Math.max(-LIM.lift, Math.min(LIM.lift, x)); };
-      if (key !== solvedKey) { solvedKey = key; solved = !linkage || (L === 0 && S === 0 && Ro === 0) ? null : linkage.solveFront(lim(L + Ro), S, lim(L - Ro)); }
+      if (key !== solvedKey) {
+        solvedKey = key; solved = !linkage || (L === 0 && S === 0 && Ro === 0 && Pi === 0) ? null : linkage.solveFront(lim(L + Ro), S, lim(L - Ro));
+        if (solved && linkage.solveRear) { // the rear groups go in next to the front ones (rearHub, rearUpperArm ...)
+          var rear = linkage.solveRear(lim(rearLift("left")), lim(rearLift("right")));
+          ["left", "right"].forEach(function (s) { for (var g in rear[s]) solved[s][g] = rear[s][g]; });
+        }
+      }
       return solved;
     };
     // a part's matrix: translate(offset - c) * M * translate(c), or just its offset
     // wheel spin: one angle for all wheels, each turning about its own axle (in STEP coordinates)
-    // The rear wheels ("motion": "rearWheel" in the moves file) have no suspension in CAD yet. They only
-    // go straight up and down: with the front ones for the Suspension button, on their own while driving.
-    var axles = {}, axleOf = function (p) { return p.motion === "rearWheel" ? "rear-" + p.side : p.side; };
+    // The rear wheels (motions starting with "rear", worked out by solveRear in rear-motion.js) move with
+    // the front ones for the Suspension button, and on their own while driving. The driveshafts, the
+    // differential and the gears turn with them, each about its own axis (REAR_SPIN in rear-motion.js).
+    var turning = linkage && linkage.REAR_SPIN || {};
+    var axles = {}, axleOf = function (p) { return turning[p.motion] ? p.motion + "-" + p.side : (/^rear/.test(p.motion) ? "rear-" : "") + p.side; };
     parts.forEach(function (p) { if (p.axle) axles[axleOf(p)] = p.axle; });
+    Object.keys(turning).forEach(function (k) {
+      var q = turning[k], a = q.at, x = q.axis;
+      axles[k + "-left"] = { at: a, axis: x, turns: q.turns };
+      axles[k + "-right"] = { at: [a[0], a[1], -a[2]], axis: [-x[0], -x[1], x[2]], turns: q.turns }; // mirrored, turning the same way
+    });
     var rearLift = function (side) { // mm; roll is scaled by the track width, so all four tires sit on one flat ground
       var a = axles["rear-" + side], f = axles.left, Ro = motionVals.roll.v;
       return motionVals.lift.v + motionVals.pitch.v + (a && f ? Ro * a.at[2] / f.at[2] : 0);
@@ -443,7 +457,7 @@
     var spinMatrix = function (side) { // rotation by wheelSpin.angle about that side's axle
       if (spinKey !== wheelSpin.angle) { spinKey = wheelSpin.angle; spinMats = {}; }
       if (spinMats[side]) return spinMats[side];
-      var A = axles[side], a = A.axis, q = A.at, cs = Math.cos(wheelSpin.angle), sn = Math.sin(wheelSpin.angle), t = 1 - cs;
+      var A = axles[side], a = A.axis, q = A.at, ang = wheelSpin.angle * (A.turns || 1), cs = Math.cos(ang), sn = Math.sin(ang), t = 1 - cs;
       var R = [t * a[0] * a[0] + cs, t * a[0] * a[1] + sn * a[2], t * a[0] * a[2] - sn * a[1], 0,
         t * a[0] * a[1] - sn * a[2], t * a[1] * a[1] + cs, t * a[1] * a[2] + sn * a[0], 0,
         t * a[0] * a[2] + sn * a[1], t * a[1] * a[2] - sn * a[0], t * a[2] * a[2] + cs, 0, 0, 0, 0, 1];
@@ -454,8 +468,7 @@
       var o = offset(p), sol = p.motion ? solve() : null, M = null;
       if (sol) M = sol.center[p.motion] || (p.side === "right" ? sol.right : sol.left)[p.motion] || null;
       var m = p._m || (p._m = new Float32Array(16));
-      if (p.motion === "rearWheel") M = { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, rearLift(p.side), 0, 1] };
-      var spinning = p.wheel && wheelSpin.angle !== 0 && axles[axleOf(p)];
+      var spinning = (p.wheel || turning[p.motion]) && wheelSpin.angle !== 0 && axles[axleOf(p)];
       if (!M && !spinning) { m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0], o[1], o[2], 1]); return m; }
       var e = M ? M.elements : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], c = center;
       if (spinning) e = mul(e, spinMatrix(axleOf(p))); // spin first, then the knuckle carries the wheel

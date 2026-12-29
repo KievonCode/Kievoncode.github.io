@@ -6,6 +6,8 @@
 // corners. Without it, both wheels get the same lift, exactly as before.
 // model-viewer.js loads this file for the Suspension, Steering and Drive controls.)
 import { Matrix4, Quaternion, Vector3 } from './three-math.js';
+export { solveRear, REAR_SPIN } from './rear-motion.js';       // the rear suspension and drivetrain
+export { spin, at, carry, swing };                             // rear-motion.js uses these too
 
 const v = (x, y, z) => new Vector3(x, y, z);
 const X = v(1, 0, 0), Y = v(0, 1, 0);

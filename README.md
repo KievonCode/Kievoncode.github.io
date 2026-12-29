@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/CarAssembly_with-steering-nuts_website.step` (a new name also works: change the path near the top of
+   `_cad/step/CarAssembly_with-rear-suspension_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
@@ -85,13 +85,13 @@ next item `"In progress"` and add a build log entry for it.
    - `motion` is the suspension or steering group the part moves with when Suspension or Steering
      is on: `knuckle`, `upperArm`, `lowerArm`, `steeringLink`, `pushrod`, `pivot`, `shockShaft`,
      `shockBody`, or the centre groups `steeringBar`, `steeringArmLeft`, `steeringArmRight`,
-     `servoRod`, `servoRodEnd`, or `rearWheel` for the rear wheel parts. `rearWheel` is a placeholder
-     until the rear suspension is designed: those parts only move straight up and down (with the front
-     wheels for Suspension, on their own while driving), roll with Drive and never steer. Leave it out
-     and the part never moves with them. The linkage itself
-     is in `front-motion.js` (tested code, kept as it is; `three-math.js` gives it the three.js
-     maths it needs). Its points are in the STEP file's own mm, so if the suspension geometry
-     changes in CAD, that file needs new points.
+     `servoRod`, `servoRodEnd`. The rear groups are `rearHub` (the hub, wheel, axle and its bearings),
+     `rearUpperArm`, `rearLowerArm`, `rearToeLink`, `rearPushrod`, `rearPivot`, `rearShockShaft`,
+     `rearShockBody` and `rearDriveshaft`; `rearDiff`, `rearPinion` and `rearMotorGear` only turn, with
+     the wheels while Drive plays. Leave it out and the part never moves with them. The linkages are in
+     `front-motion.js` and `rear-motion.js` (tested code, kept as it is; `three-math.js` gives them the
+     three.js maths they need). Their points are in the STEP file's own mm, so if the suspension
+     geometry changes in CAD, those files need new points.
    - Parts in the `cover` group (the front cover, the top cover with the halo, and their screws) are
      the ones the cover buttons show and hide. Main cover shows and hides the ones also in the
      `topCover` group (the top cover with the halo and its screws); Front cover shows and hides the rest.
