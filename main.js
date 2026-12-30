@@ -146,6 +146,10 @@
       m.motion ? h("div", { class: "model-motion", hidden: "hidden" },
         motionControl("lift", "Suspension", "Suspension: wheels down to up, 6 mm each way"),
         motionControl("steer", "Steering", "Steering: full left to full right"),
+        // Wings: a short demo of what the active front and rear wings do on straights, braking and in corners
+        h("button", { type: "button", class: "model-toggle model-wings", "aria-pressed": "false" }, "Wings"),
+        h("label", { class: "model-motion-range", "data-motion": "wings", hidden: "hidden" }, h("span", {}, "Wings"),
+          h("input", { type: "range", min: "0", max: "1", step: "0.01", value: "0", "aria-label": "Wings: least drag to most grip" })),
         // the two covers show and hide separately: the front cover over the front suspension, and the
         // main cover with the halo ("topCover" group in the moves file)
         h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "front", "aria-pressed": "true" }, "Front cover"),

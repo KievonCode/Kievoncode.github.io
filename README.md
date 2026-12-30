@@ -44,7 +44,7 @@ next item `"In progress"` and add a build log entry for it.
 ### Replace the 3D model
 
 1. Export the new assembly from SolidWorks as STEP and save it over
-   `_cad/step/CarAssembly_with-rear-suspension_website.step` (a new name also works: change the path near the top of
+   `_cad/step/CarAssembly_with-wings_website.step` (a new name also works: change the path near the top of
    `_cad/build_model.py`). Keep the original file where it is on your computer. Folders starting
    with `_` aren't published by GitHub Pages, so visitors only get the converted model, never the
    STEP file. (The STEP file is still visible to anyone browsing the GitHub repo.)
@@ -88,9 +88,12 @@ next item `"In progress"` and add a build log entry for it.
      `servoRod`, `servoRodEnd`. The rear groups are `rearHub` (the hub, wheel, axle and its bearings),
      `rearUpperArm`, `rearLowerArm`, `rearToeLink`, `rearPushrod`, `rearPivot`, `rearShockShaft`,
      `rearShockBody` and `rearDriveshaft`; `rearDiff`, `rearPinion` and `rearMotorGear` only turn, with
-     the wheels while Drive plays. Leave it out and the part never moves with them. The linkages are in
-     `front-motion.js` and `rear-motion.js` (tested code, kept as it is; `three-math.js` gives them the
-     three.js maths they need). Their points are in the STEP file's own mm, so if the suspension
+     the wheels while Drive plays. The wing groups are `wingTop`, `wingMid`, `wingLow`, `wingLink1`,
+     `wingLink2`, `wingHorn`, `wingRod` (front, each side), `flap`, `flapHorn` and `flapRod`; they move
+     with the Wings button and while Drive plays. Leave it out and the part never moves with them. The linkages are in
+     `front-motion.js`, `rear-motion.js` and `wing-motion.js` (tested code, kept as it is;
+     `three-math.js` gives them the three.js maths they need). `wingTargets` in `wing-motion.js` decides
+     how the wings react to braking and corners. Their points are in the STEP file's own mm, so if the suspension
      geometry changes in CAD, those files need new points.
    - Parts in the `cover` group (the front cover, the top cover with the halo, and their screws) are
      the ones the cover buttons show and hide. Main cover shows and hides the ones also in the

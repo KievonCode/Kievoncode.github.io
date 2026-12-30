@@ -28,7 +28,7 @@ import gmsh
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 step, out, moves_path = (sys.argv[1:4] if len(sys.argv) >= 4 else [
-    os.path.join(HERE, "step", "CarAssembly_with-rear-suspension_website.step"),
+    os.path.join(HERE, "step", "CarAssembly_with-wings_website.step"),
     os.path.join(ROOT, "models", "front.json"),
     os.path.join(ROOT, "models", "front-moves.json")])
 

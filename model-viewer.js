@@ -240,7 +240,27 @@
       lift: { on: false, v: 0, phase: 0, period: 2500, offFrom: 0, offAt: 0 },   // wheels up and down, 2.5 s loop
       steer: { on: false, v: 0, phase: 0, period: 4000, offFrom: 0, offAt: 0 },  // full left to full right, 4 s loop
       roll: { on: false, v: 0, offFrom: 0, offAt: 0 },  // Drive only: the left wheel this much higher, the right this much lower
-      pitch: { on: false, v: 0, offFrom: 0, offAt: 0 }  // Drive only: the rear wheels this much higher than the front ones
+      pitch: { on: false, v: 0, offFrom: 0, offAt: 0 }, // Drive only: the rear wheels this much higher than the front ones
+      wingL: { on: false, v: 0, offFrom: 0, offAt: 0 }, // left front fins, right front fins and rear flap: how far
+      wingR: { on: false, v: 0, offFrom: 0, offAt: 0 }, // each is from its position in the CAD file (0 to 1 is
+      flap: { on: false, v: 0, offFrom: 0, offAt: 0 }   // least drag to most grip, see wing-motion.js)
+    };
+    /* ----- active wings: the Wings demo, and Drive ----- */
+    var WINGS = ["wingL", "wingR", "flap"], wings = { on: false, clock: 0 };
+    var wingRest = linkage && linkage.WING_REST ? [linkage.WING_REST.front, linkage.WING_REST.front, linkage.WING_REST.flap] : [0, 0, 0];
+    var DEMO = [[[0, 0, 0], "Straight: front fins flat, rear flap open"], [[1, 1, 1], "Braking: all wings steep"],
+      [[0.4, 1, 1], "Right corner: right front fins steepest"], [[0, 0, 0], "Straight: front fins flat, rear flap open"],
+      [[1, 1, 1], "Braking: all wings steep"], [[1, 0.4, 1], "Left corner: left front fins steepest"]];
+    var hint = fig.querySelector(".model-hint"), hintText = hint ? hint.textContent : "", hintAt = 0;
+    var say = function (text, now) { // what the wings are doing, in place of the hint; changes at most twice a second
+      if (!hint || hint.textContent === (text || hintText) || (text && now - hintAt < 500)) return;
+      hint.textContent = text || hintText; hintAt = now;
+    };
+    var moveWings = function (to, dt) { // eases the three wing positions towards their targets, like small servos
+      WINGS.forEach(function (k, i) {
+        var d = to[i] - wingRest[i] - motionVals[k].v, most = 5 * dt;
+        motionVals[k].v += Math.max(-most, Math.min(most, d * Math.min(1, 9 * dt)));
+      });
     };
     var solved = null, solvedKey = "0:0", lastNow = 0;
     /* ----- Drive: a lap of a made-up track, worked out like a simple lap-time simulation ----- */
@@ -410,11 +430,21 @@
         motionVals.steer.v = drive.from.steer + (p.steer - drive.from.steer) * mix;
         motionVals.roll.v = drive.from.roll + (p.roll - drive.from.roll) * mix;
         motionVals.pitch.v = drive.from.pitch + (p.pitch - drive.from.pitch) * mix;
+        if (hasWings) { // the wings follow the braking and how hard the car is cornering right now
+          var brake = -drive.ax / RACE.BRAKE, corner = drive.v * drive.v * RACE.at(drive.sc).kp / RACE.GRIP, w = linkage.wingTargets(brake, corner);
+          moveWings([w.left, w.right, w.flap], dt / 1000);
+          say(DEMO[w.flap < 0.35 ? 0 : brake > 0.3 ? 1 : corner > 0 ? 2 : 5][1], now);
+        }
         return true;
       }
-      ["lift", "steer", "roll", "pitch"].forEach(function (k) {
+      if (wings.on && !reduced) {
+        wings.clock += dt / 1500; // 1.5 s for each step of the demo
+        var step = DEMO[Math.floor(wings.clock) % DEMO.length];
+        moveWings(step[0], dt / 1000); say(step[1], now); busy = true;
+      }
+      ["lift", "steer", "roll", "pitch"].concat(WINGS).forEach(function (k, i) {
         var s = motionVals[k];
-        if (reduced) return;                        // set by the small sliders instead
+        if (reduced || (i > 3 && wings.on)) return; // set by the small sliders instead, or by the demo
         if (s.on) { s.phase += dt * 2 * Math.PI / s.period; s.v = LIM[k] * Math.sin(s.phase); busy = true; }
         else if (s.v !== 0) {                       // easing back to 0 in half a second
           var q = (now - s.offAt) / 500;
@@ -425,13 +455,18 @@
     };
     // the linkage matrices for the current lift and steer (none at all when both are 0)
     var solve = function () {
-      var L = motionVals.lift.v, S = motionVals.steer.v, Ro = motionVals.roll.v, Pi = motionVals.pitch.v, key = L + ":" + S + ":" + Ro + ":" + Pi;
+      var L = motionVals.lift.v, S = motionVals.steer.v, Ro = motionVals.roll.v, Pi = motionVals.pitch.v,
+        W = WINGS.map(function (k) { return motionVals[k].v; }), key = [L, S, Ro, Pi].concat(W).join(":");
       var lim = function (x) { return Math.max(-LIM.lift, Math.min(LIM.lift, x)); };
       if (key !== solvedKey) {
-        solvedKey = key; solved = !linkage || (L === 0 && S === 0 && Ro === 0 && Pi === 0) ? null : linkage.solveFront(lim(L + Ro), S, lim(L - Ro));
+        solvedKey = key; solved = !linkage || (!L && !S && !Ro && !Pi && !W[0] && !W[1] && !W[2]) ? null : linkage.solveFront(lim(L + Ro), S, lim(L - Ro));
         if (solved && linkage.solveRear) { // the rear groups go in next to the front ones (rearHub, rearUpperArm ...)
           var rear = linkage.solveRear(lim(rearLift("left")), lim(rearLift("right")));
           ["left", "right"].forEach(function (s) { for (var g in rear[s]) solved[s][g] = rear[s][g]; });
+        }
+        if (solved && hasWings) {
+          var wing = linkage.solveWings(W[0] + wingRest[0], W[1] + wingRest[1], W[2] + wingRest[2]);
+          ["left", "right", "center"].forEach(function (s) { for (var g in wing[s]) solved[s][g] = wing[s][g]; });
         }
       }
       return solved;
@@ -441,6 +476,7 @@
     // The rear wheels (motions starting with "rear", worked out by solveRear in rear-motion.js) move with
     // the front ones for the Suspension button, and on their own while driving. The driveshafts, the
     // differential and the gears turn with them, each about its own axis (REAR_SPIN in rear-motion.js).
+    var hasWings = !!(linkage && linkage.solveWings) && parts.some(function (p) { return p.motion === "wingTop"; });
     var turning = linkage && linkage.REAR_SPIN || {};
     var axles = {}, axleOf = function (p) { return turning[p.motion] ? p.motion + "-" + p.side : (/^rear/.test(p.motion) ? "rear-" : "") + p.side; };
     parts.forEach(function (p) { if (p.axle) axles[axleOf(p)] = p.axle; });
@@ -903,19 +939,33 @@
       if (b) b.setAttribute("aria-pressed", String(on));
       request();
     };
-    // Drive turns Suspension and Steering off and plays the lap; pressing it again stops it and the
-    // wheels ease back to rest. The covers stay as they are.
+    // Wings: the demo runs on its own or together with Suspension and Steering; off eases the wings back
+    var wingBtn = fig.querySelector(".model-wings");
+    function setWings(on) {
+      if (reduced || !hasWings || wings.on === on) return;
+      wings.on = on; wings.clock = 0;
+      if (on) setDrive(false); else releaseWings();
+      if (wingBtn) wingBtn.setAttribute("aria-pressed", String(on));
+      request();
+    }
+    function releaseWings() {
+      WINGS.forEach(function (k) { motionVals[k].offFrom = motionVals[k].v; motionVals[k].offAt = performance.now(); });
+      say("", 0);
+    }
+    // Drive turns Suspension, Steering and the Wings demo off and plays the lap; pressing it again stops it
+    // and the wheels and wings ease back to rest. The covers stay as they are.
     var driveBtn = fig.querySelector(".model-drive");
     function setDrive(on) {
       if (reduced || drive.on === on) return;
       var now = performance.now();
       if (on) {
-        setMotion("lift", false); setMotion("steer", false);
+        setMotion("lift", false); setMotion("steer", false); setWings(false);
         drive.from = { lift: motionVals.lift.v, steer: motionVals.steer.v, roll: motionVals.roll.v, pitch: motionVals.pitch.v }; drive.startAt = now;
         // pull away from a standstill where it last stopped, body level
         drive.v = 0; drive.ax = 0; drive.lift = drive.liftV = drive.rear = drive.rearV = drive.roll = drive.rollV = 0; drive.steer = RACE.at(drive.sc).kp ? drive.steer : 0;
         wheelSpin.stop = null;
       } else {
+        releaseWings();
         ["lift", "steer", "roll", "pitch"].forEach(function (k) { motionVals[k].offFrom = motionVals[k].v; motionVals[k].offAt = now; });
         if (wheelSpin.angle !== 0) { // slow down from the current speed and stop at the next whole turn (at least half a turn on)
           var T = 2 * Math.PI, a0 = wheelSpin.angle, to = Math.ceil(a0 / T) * T;
@@ -934,14 +984,23 @@
         if (reduced) driveBtn.hidden = true;
         else driveBtn.addEventListener("click", function () { setDrive(!drive.on); });
       }
+      if (wingBtn) {
+        if (reduced || !hasWings) wingBtn.hidden = true;
+        else wingBtn.addEventListener("click", function () { setWings(!wings.on); });
+      }
       fig.querySelectorAll(".model-toggle[data-motion]").forEach(function (b) {
         if (reduced) { b.hidden = true; return; }
         b.addEventListener("click", function () { setMotion(b.dataset.motion, b.getAttribute("aria-pressed") !== "true"); });
       });
       fig.querySelectorAll(".model-motion-range").forEach(function (l) {
-        if (!reduced) return;
-        l.hidden = false;
         var inp = l.querySelector("input"), k = l.dataset.motion;
+        if (!reduced || (k === "wings" && !hasWings)) return;
+        l.hidden = false;
+        if (k === "wings") { // one slider moves all the wings, 0 to 1
+          inp.value = wingRest[0];
+          inp.addEventListener("input", function () { WINGS.forEach(function (g, i) { motionVals[g].v = +inp.value - wingRest[i]; }); request(); });
+          return;
+        }
         inp.min = -LIM[k]; inp.max = LIM[k];
         inp.addEventListener("input", function () { motionVals[k].v = +inp.value; request(); });
       });
@@ -955,8 +1014,9 @@
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {
       stopPlay(); yaw = home.yaw; pitch = home.pitch; spin = canSpin; zoom = 1; picked = hover = -1; name(-1); setT(0);
-      setDrive(false); setMotion("lift", false); setMotion("steer", false);
-      if (reduced) fig.querySelectorAll(".model-motion-range input").forEach(function (inp) { inp.value = 0; motionVals.lift.v = motionVals.steer.v = 0; });
+      setDrive(false); setMotion("lift", false); setMotion("steer", false); setWings(false);
+      if (reduced) WINGS.forEach(function (k) { motionVals[k].v = 0; });
+      if (reduced) fig.querySelectorAll(".model-motion-range input").forEach(function (inp) { inp.value = inp.min < 0 ? 0 : wingRest[0]; motionVals.lift.v = motionVals.steer.v = 0; });
       if (coverParts.length) setCover(true);
     });
 
@@ -970,7 +1030,7 @@
     // for checking the viewer from the browser console or a test: the part list and the offsets
     fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
       still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf,
-      motion: motionVals, setMotion: setMotion, setDrive: setDrive, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
+      motion: motionVals, setMotion: setMotion, setDrive: setDrive, setWings: setWings, wings: wings, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
   }
 
   document.querySelectorAll("figure.model[data-src]").forEach(setup);

@@ -7,7 +7,8 @@
 // model-viewer.js loads this file for the Suspension, Steering and Drive controls.)
 import { Matrix4, Quaternion, Vector3 } from './three-math.js';
 export { solveRear, REAR_SPIN } from './rear-motion.js';       // the rear suspension and drivetrain
-export { spin, at, carry, swing };                             // rear-motion.js uses these too
+export { solveWings, WING_REST, wingTargets } from './wing-motion.js'; // the active front and rear wings
+export { spin, at, carry, swing };                             // rear-motion.js and wing-motion.js use these too
 
 const v = (x, y, z) => new Vector3(x, y, z);
 const X = v(1, 0, 0), Y = v(0, 1, 0);
@@ -21,7 +22,7 @@ const REST = {
 };
 const ARM = 16;                                                // swinging arm length
 const STEER_LEFT = v(37.1, 0, 6), STEER_RIGHT = v(37.1, 0, -6);
-const ROD_FRONT = v(37.1, 33.85, 6), ROD_REAR = v(95.7, 33.85, 6);
+const ROD_FRONT = v(37.1, 33.85, 6), ROD_REAR = v(124, 33.85, 6);
 export const LIMITS = { lift: 6, steer: 6 };                   // mm each way
 
 const about = (point, q) => new Matrix4().makeTranslation(point.x, point.y, point.z)
