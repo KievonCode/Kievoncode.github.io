@@ -179,6 +179,8 @@ window.SITE = {
         { heading: "Build Log", id: "build-log",
           // newest entry first
           log: [
+            { date: "December 30, 2026", title: "Smoother sidepod intakes", items: [
+              "Reshaped the edge of the sidepod intakes on the top cover into one smooth curve"] },
             { date: "December 30, 2026", title: "Active front and rear wings", items: [
               "Designed a new nose that bolts to the front chassis with four screws, with a cover that comes off to reach the servos",
               "Designed a front wing with three tilting fins on each side. Two links join the fins, and one servo per side turns them",
