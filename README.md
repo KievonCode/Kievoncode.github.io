@@ -100,6 +100,10 @@ next item `"In progress"` and add a build log entry for it.
      own). Parts in the `cover` group (the front cover, the top cover with the halo, and their screws)
      are the other two: Main cover shows and hides the ones also in the `topCover` group (the top cover
      with the halo and its screws); Front cover shows and hides the rest.
+   - The Views menu has camera views (Normal, Front suspension, Rear suspension, Front wing, Rear wing).
+     Each one orbits round its own parts, picked by group in `VIEWS` in model-viewer.js, and the parts
+     in the way fade to see-through (clicks go through them). Drag and zoom work as normal; Reset goes
+     back to Normal. If you rename a group or a part named there, update `VIEWS` too.
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).

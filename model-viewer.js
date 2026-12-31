@@ -67,13 +67,13 @@
   var VS = "attribute vec3 aPos;attribute vec3 aNrm;uniform mat4 uVP;uniform mat4 uM;" +
     "varying vec3 vN;varying vec3 vW;" +
     "void main(){vec4 p=uM*vec4(aPos*0.01,1.);vW=p.xyz;vN=(uM*vec4(aNrm,0.)).xyz;gl_Position=uVP*p;}";
-  var FS = "precision mediump float;uniform vec3 uCol;uniform vec3 uEye;uniform vec3 uKey;uniform vec3 uFill;uniform float uSpec;" +
+  var FS = "precision mediump float;uniform vec3 uCol;uniform vec3 uEye;uniform vec3 uKey;uniform vec3 uFill;uniform float uSpec;uniform float uA;" +
     "varying vec3 vN;varying vec3 vW;" +
     "void main(){vec3 n=normalize(vN);vec3 v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;" +
     "float d=0.3+0.62*max(dot(n,uKey),0.)+0.22*max(dot(n,uFill),0.);" +
     "float s=uSpec*pow(max(dot(n,normalize(uKey+v)),0.),36.);" +
     "float rim=0.12*pow(1.-max(dot(n,v),0.),3.);" +
-    "gl_FragColor=vec4(uCol*d+vec3(s+rim),1.);}";
+    "gl_FragColor=vec4(uCol*d+vec3(s+rim),uA);}";
   // flat colour: outline edges, and the hidden "which part is under the pointer" pass
   var LVS = "attribute vec3 aPos;uniform mat4 uVP;uniform mat4 uM;void main(){gl_Position=uVP*(uM*vec4(aPos*0.01,1.));}";
   var LFS = "precision mediump float;uniform vec4 uCol;void main(){gl_FragColor=uCol;}";
@@ -172,6 +172,7 @@
           var gs = e.groups || [];
           info.coverSet = gs.indexOf("noseCover") >= 0 ? "nose" : gs.indexOf("cover") < 0 ? null : gs.indexOf("topCover") >= 0 ? "main" : "front";
           info.cover = !!info.coverSet;
+          info.groups = gs;
         } else {     // older models: moves along the spin axis, coloured by kind
           info = { kind: q.kind, name: q.name, type: "", steps: (q.moves || []).map(function (mv) {
             return { move: [0, 0, mv[0]], from: mv[1], to: mv[2] }; }) };
@@ -224,6 +225,10 @@
     var fitBox = !!fig.dataset.view; // models with a set starting view are framed by their box
     var yaw = home.yaw, pitch = home.pitch, spin = canSpin, visible = false, raf = 0;
     var t = +slider.value / +slider.max, cam = null, zoom = 1, hover = -1, picked = -1, showAll = false;
+    // view: the camera view picked in the Views menu (null = the normal one); aim: a direction the
+    // camera is turning to, until it gets there or someone drags
+    var view = null, aim = null, CLEAR = 0.16;
+    parts.forEach(function (p) { p.alpha = 1; });
 
     var offset = function (p) {
       if (p._t === t) return p._o; // worked out once per slider position, not for every use in a frame
@@ -534,10 +539,24 @@
     // steer and move (about 150 x 75 x 250 mm, X Y Z), as the corners of that box
     var room = [];
     if (linkage) for (var ri = 0; ri < 8; ri++) room.push([ri & 1 ? 75 : -75, ri & 2 ? 37.5 : -37.5, ri & 4 ? 125 : -125]);
-    var goal = function () { // the framing only changes with the slider or the canvas shape, so keep it
-      var key = t + ":" + canvas.width + "x" + canvas.height;
-      if (key !== goalKey) { goalKey = key; goalVal = fit(); }
+    var goal = function () { // the framing only changes with the slider, the canvas shape or the view, so keep it
+      var key = t + ":" + canvas.width + "x" + canvas.height + ":" + (view ? view.id : "");
+      if (key !== goalKey) { goalKey = key; goalVal = view ? fitView(view) : fit(); }
       return goalVal;
+    };
+    // a camera view (Views menu): orbit round the middle of the view's own parts, close enough to fill
+    // the screen with them (each part's box, moved with the slider like everything else)
+    var fitView = function (V) {
+      var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      parts.forEach(function (p) {
+        if (!V.focus(p)) return;
+        var o = offset(p);
+        for (var k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p.lo[k] + o[k]); hi[k] = Math.max(hi[k], p.hi[k] + o[k]); }
+      });
+      if (lo[0] > hi[0]) return fit();
+      var r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, aspect = canvas.width / canvas.height || 1.6;
+      var half = Math.min(FOV / 2, Math.atan(Math.tan(FOV / 2) * aspect));
+      return { c: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], d: r / Math.sin(half) * V.fill };
     };
     var fit = function () {
       var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -687,9 +706,19 @@
       if (!cam) cam = { c: g.c.slice(), d: g.d };
       for (var k = 0; k < 3; k++) { var dc = g.c[k] - cam.c[k]; cam.c[k] += dc * f; if (Math.abs(dc) > 0.01) moving = true; }
       var dd = g.d - cam.d; cam.d += dd * f; if (Math.abs(dd) > 0.01) moving = true;
-      var C = camera(), view = C.view; vp = C.vp;
+      if (aim) { // turn the short way round to the view's direction
+        var dy = ((aim.yaw - yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI, dp = aim.pitch - pitch;
+        yaw += dy * f; pitch += dp * f;
+        if (Math.abs(dy) + Math.abs(dp) < 1e-3) aim = null; else moving = true;
+      }
+      // parts in the way of the view fade to see-through, and back again
+      parts.forEach(function (p) {
+        var to = view && view.clear(p) ? CLEAR : 1, da = to - p.alpha;
+        if (Math.abs(da) < 0.004) p.alpha = to; else { p.alpha += da * f; moving = true; }
+      });
+      var C = camera(), vw = C.view; vp = C.vp;
       // lights move with the camera: key from the upper left, fill from the right
-      var right = [view[0], view[4], view[8]], up = [view[1], view[5], view[9]], back = [view[2], view[6], view[10]];
+      var right = [vw[0], vw[4], vw[8]], up = [vw[1], vw[5], vw[9]], back = [vw[2], vw[6], vw[10]];
       var mix = function (a, b, c) { return norm([right[0] * a + up[0] * b + back[0] * c, right[1] * a + up[1] * b + back[1] * c, right[2] * a + up[2] * b + back[2] * c]); };
       var key = mix(-0.5, 0.75, 0.6), fill = mix(0.8, -0.2, 0.4);
       var lit = picked >= 0 ? picked : hover;
@@ -705,33 +734,65 @@
       gl.uniform3fv(shade.u.uEye, C.eye); gl.uniform3fv(shade.u.uKey, key); gl.uniform3fv(shade.u.uFill, fill);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
       gl.enableVertexAttribArray(shade.aPos); gl.enableVertexAttribArray(shade.aNrm);
-      parts.forEach(function (p, i) {
-        if (p.hidden) return;
-        var col = COLORS[p.kind] || COLORS.blade;
+      var solid = [], ghosts = [];
+      parts.forEach(function (p, i) { if (!p.hidden) (p.alpha < 1 ? ghosts : solid).push(i); });
+      var drawSolid = function (i) {
+        var p = parts[i], col = COLORS[p.kind] || COLORS.blade;
         if (i === lit) col = col.map(function (c) { return c + (1 - c) * 0.45; }); // the part being named glows lighter
         gl.uniform3fv(shade.u.uCol, col);
         gl.uniform1f(shade.u.uSpec, SHINE[p.kind] || 0.3);
+        gl.uniform1f(shade.u.uA, p.alpha);
         bindPart(shade, p, true);
         gl.drawElements(gl.TRIANGLES, p.count, p.idxType, 0);
-      });
+      };
+      solid.forEach(drawSolid);
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.disableVertexAttribArray(shade.aNrm);
 
-      // outline edges, like a CAD view
+      // outline edges, like a CAD view (see-through parts get faint pale ones)
+      var drawEdges = function (i) {
+        var p = parts[i], c = i === lit ? [1, 1, 1, 0.8] : LIGHT_EDGES[p.kind] ? [0.62, 0.64, 0.68, 0.55] : [0.06, 0.06, 0.08, 0.7];
+        if (p.alpha < 1 && i !== lit) {
+          var u = (1 - p.alpha) / (1 - CLEAR), G = [0.72, 0.74, 0.8, 0.22];
+          c = c.map(function (x, k) { return x + (G[k] - x) * u; });
+        }
+        gl.uniform4fv(flat.u.uCol, c);
+        gl.uniformMatrix4fv(flat.u.uM, false, partMatrix(p));
+        gl.bindBuffer(gl.ARRAY_BUFFER, p.edge); gl.vertexAttribPointer(flat.aPos, 3, gl.SHORT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, p.edgeCount);
+      };
       gl.useProgram(flat.p);
       gl.uniformMatrix4fv(flat.u.uVP, false, vp);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.enableVertexAttribArray(flat.aPos);
-      parts.forEach(function (p, i) {
-        if (p.hidden) return;
-        gl.uniform4fv(flat.u.uCol, i === lit ? [1, 1, 1, 0.8] : LIGHT_EDGES[p.kind] ? [0.62, 0.64, 0.68, 0.55] : [0.06, 0.06, 0.08, 0.7]);
-        gl.uniformMatrix4fv(flat.u.uM, false, partMatrix(p));
-        gl.bindBuffer(gl.ARRAY_BUFFER, p.edge); gl.vertexAttribPointer(flat.aPos, 3, gl.SHORT, false, 0, 0);
-        gl.drawArrays(gl.LINES, 0, p.edgeCount);
-      });
+      solid.forEach(drawEdges);
       gl.disable(gl.BLEND);
 
       if (showTrack) drawTrack();
+
+      // see-through parts last, farthest first; each one's depth goes in before its colour, so only its
+      // nearest surface shows (one clean layer instead of every inside face stacked up)
+      if (ghosts.length) {
+        var depth = function (i) {
+          var p = parts[i], o = offset(p), c = [(p.lo[0] + p.hi[0]) / 2 + o[0], (p.lo[1] + p.hi[1]) / 2 + o[1], (p.lo[2] + p.hi[2]) / 2 + o[2]];
+          return vw[2] * c[0] + vw[6] * c[1] + vw[10] * c[2]; // more negative = farther away
+        };
+        var dz = {}; ghosts.forEach(function (i) { dz[i] = depth(i); });
+        ghosts.sort(function (a, b) { return dz[a] - dz[b]; });
+        gl.useProgram(shade.p);
+        gl.enableVertexAttribArray(shade.aNrm);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
+        ghosts.forEach(function (i) {
+          var p = parts[i];
+          gl.colorMask(false, false, false, false); bindPart(shade, p, true); gl.drawElements(gl.TRIANGLES, p.count, p.idxType, 0);
+          gl.colorMask(true, true, true, true); drawSolid(i);
+        });
+        gl.disable(gl.POLYGON_OFFSET_FILL); gl.disableVertexAttribArray(shade.aNrm);
+        gl.useProgram(flat.p);
+        ghosts.forEach(drawEdges);
+        gl.depthFunc(gl.LESS); gl.disable(gl.BLEND);
+      }
       placeLabels();
       if (visible && (spin || moving || dragging || playing || animating)) request();
       else lastNow = 0; // so the next loop starts without a jump
@@ -766,7 +827,7 @@
       gl.uniformMatrix4fv(flat.u.uVP, false, vp);
       gl.enableVertexAttribArray(flat.aPos);
       parts.forEach(function (p, i) {
-        if (p.hidden) return;
+        if (p.hidden || p.alpha < 0.5) return; // clicks go through see-through parts
         gl.uniform4f(flat.u.uCol, ((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 0, 1);
         bindPart(flat, p, false);
         gl.drawElements(gl.TRIANGLES, p.count, p.idxType, 0);
@@ -840,7 +901,7 @@
       pts[e.pointerId] = [e.clientX, e.clientY];
       var ids = Object.keys(pts);
       if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) * zoom; moved = true; return; }
-      dragging = true; spin = false; moved = false; lx = downX = e.clientX; ly = downY = e.clientY;
+      dragging = true; spin = false; aim = null; moved = false; lx = downX = e.clientX; ly = downY = e.clientY;
       canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging"); request();
     });
     canvas.addEventListener("pointermove", function (e) {
@@ -886,7 +947,7 @@
     // keyboard: arrows turn, + and - zoom, N and P step through the parts, Escape clears
     canvas.addEventListener("keydown", function (e) {
       var k = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
-      if (k) { e.preventDefault(); spin = false; yaw += turnSign * k[0]; pitch = clampPitch(pitch + k[1]); request(); return; }
+      if (k) { e.preventDefault(); spin = false; aim = null; yaw += turnSign * k[0]; pitch = clampPitch(pitch + k[1]); request(); return; }
       if (e.key === "+" || e.key === "=") { e.preventDefault(); setZoom(zoom / 1.2); return; }
       if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(zoom * 1.2); return; }
       if (e.key === "n" || e.key === "N" || e.key === "p" || e.key === "P") {
@@ -1032,6 +1093,49 @@
       });
     }
 
+    /* ----- Views: camera views of one area, with the parts in the way see-through ----- */
+    // Each view orbits round its own parts (focus) and starts from its own direction (as from the
+    // model to the camera: X back, Y up, Z left); drag and zoom work as normal round that centre.
+    // fill: how much room is left round the parts. The parts picked by clear fade to see-through.
+    var inG = function (p) { var gs = [].slice.call(arguments, 1); return !!p.groups && gs.some(function (g) { return p.groups.indexOf(g) >= 0; }); };
+    var named = function (p) { return [].slice.call(arguments, 1).indexOf(p.name) >= 0; };
+    var dirTo = function (x, y, z) { var v = norm([x, y, z]); return { yaw: Math.atan2(v[2], v[0]), pitch: Math.asin(v[1]) }; };
+    var VIEWS = {
+      frontSusp: { at: dirTo(-0.75, 0.85, 0.8), fill: 1.05,
+        focus: function (p) { return inG(p, "corner", "pushrod", "pivot", "shock", "shockMount", "steering"); },
+        clear: function (p) { return inG(p, "cover", "noseCover", "wheel") || named(p, "Nose", "Nose screw, M3x20"); } },
+      rearSusp: { at: dirTo(0.8, 0.85, 0.75), fill: 1.05,
+        focus: function (p) { return inG(p, "rearCorner", "rearPushrod", "rearPivot", "rearShock"); },
+        clear: function (p) { return inG(p, "topCover", "rearWing") || (inG(p, "rearCorner") && /^Rear (tire|rim)/.test(p.name)); } },
+      frontWing: { at: dirTo(-0.8, 0.45, 0.9), fill: 0.95,
+        focus: function (p) { return inG(p, "fins", "wingEnd") || named(p, "Front wing servo"); },
+        clear: function (p) { return inG(p, "noseCover", "wingEnd"); } },
+      rearWing: { at: dirTo(0.85, 0.5, 0.9), fill: 0.95,
+        focus: function (p) { return inG(p, "rearWing"); },
+        clear: function (p) { return inG(p, "wingSide") || named(p, "Rear wing mount and servo box"); } }
+    };
+    Object.keys(VIEWS).forEach(function (k) { VIEWS[k].id = k; });
+    var viewBtns = fig.querySelectorAll(".model-view-btn"), viewMenu = fig.querySelector(".model-views");
+    var setView = function (id) {
+      var V = VIEWS[id] || null;
+      view = V; spin = false; zoom = 1; aim = V ? V.at : { yaw: home.yaw, pitch: home.pitch };
+      viewBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === (V ? id : "normal"))); });
+      if (picked >= 0) { picked = -1; name(-1); }
+      request();
+    };
+    viewBtns.forEach(function (b) {
+      var V = VIEWS[b.dataset.view];
+      if (b.dataset.view !== "normal" && (!V || !parts.some(V.focus))) { b.hidden = true; return; }
+      b.addEventListener("click", function () { setView(b.dataset.view); if (viewMenu) viewMenu.open = false; });
+    });
+    if (viewMenu) {
+      if (!parts.some(function (p) { return p.groups; })) viewMenu.hidden = true; // older models have no groups to aim at
+      document.addEventListener("click", function (e) { if (viewMenu.open && !viewMenu.contains(e.target)) viewMenu.open = false; });
+      viewMenu.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && viewMenu.open) { viewMenu.open = false; viewMenu.querySelector("summary").focus(); }
+      });
+    }
+
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {
       stopPlay(); yaw = home.yaw; pitch = home.pitch; spin = canSpin; zoom = 1; picked = hover = -1; name(-1); setT(0);
@@ -1039,6 +1143,7 @@
       if (reduced) WINGS.forEach(function (k) { motionVals[k].v = 0; });
       if (reduced) fig.querySelectorAll(".model-motion-range input").forEach(function (inp) { inp.value = inp.min < 0 ? 0 : wingRest[0]; motionVals.lift.v = motionVals.steer.v = 0; });
       if (coverParts.length) setCover(true);
+      if (viewBtns.length) { setView("normal"); aim = null; yaw = home.yaw; pitch = home.pitch; spin = canSpin; }
     });
 
     // only draw while the viewer is on screen
@@ -1051,7 +1156,7 @@
     // for checking the viewer from the browser console or a test: the part list and the offsets
     fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
       still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf,
-      motion: motionVals, setMotion: setMotion, setDrive: setDrive, setWings: setWings, wings: wings, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
+      motion: motionVals, setMotion: setMotion, setDrive: setDrive, setWings: setWings, wings: wings, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, setView: setView, get view() { return view ? view.id : "normal"; }, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
   }
 
   document.querySelectorAll("figure.model[data-src]").forEach(setup);

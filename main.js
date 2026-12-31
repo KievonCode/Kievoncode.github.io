@@ -159,6 +159,12 @@
             h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "nose", "aria-pressed": "true" }, "Nose cover"),
             h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "front", "aria-pressed": "true" }, "Front cover"),
             h("button", { type: "button", class: "model-toggle model-cover-toggle", "data-cover": "main", "aria-pressed": "true" }, "Main cover"))),
+        // Views: camera views that orbit round one area, with the parts in the way see-through
+        h("details", { class: "model-views" },
+          h("summary", { class: "model-toggle" }, "Views"),
+          h("div", { class: "model-view-menu" },
+            [["normal", "Normal"], ["frontSusp", "Front suspension"], ["rearSusp", "Rear suspension"], ["frontWing", "Front wing"], ["rearWing", "Rear wing"]]
+              .map(([v, label]) => h("button", { type: "button", class: "model-toggle model-view-btn", "data-view": v, "aria-pressed": String(v === "normal") }, label)))),
         // Drive: plays a lap of made-up track driving (turns Suspension and Steering off)
         h("button", { type: "button", class: "model-toggle model-drive", "aria-pressed": "false" }, "Drive")) : "",
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
