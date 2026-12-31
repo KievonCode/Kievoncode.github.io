@@ -34,7 +34,8 @@
 "rearWing":[{"move":[165,152,0],"from":0.04,"to":0.24}],
 "flap":[{"move":[35,55,0],"from":0.6,"to":0.76}],
 "flapDrive":[{"move":[90,0,0],"from":0.62,"to":0.78}],
-"wingSide":[{"move":[0,0,50],"from":0.5,"to":0.66}]
+"wingSide":[{"move":[0,0,50],"from":0.5,"to":0.66}],
+"noseCover":[]
 },
 "parts":[
 {"part":"FLKnuckle","copy":1,"right":["FRKnuckle",1],"label":"Front knuckle","type":"printed","motion":"knuckle","groups":["corner"]},
@@ -215,7 +216,7 @@
 {"part":"NutM2","copy":2,"right":["NutM2",1],"label":"Rear shock nut, back, M2","type":"bought","motion":"rearPivot","groups":["rear","rearPivot"],"moves":[{"move":[0,-30.4,-9.9],"from":0.14,"to":0.3}]},
 {"part":"NutM2","copy":4,"right":["NutM2",3],"label":"Rear shock nut, front, M2","type":"bought","groups":["rear","gearboxTop"],"moves":[{"move":[0,-22.8,-7.4],"from":0.14,"to":0.3}]},
 {"part":"FrontNoseBase","copy":1,"label":"Nose","type":"printed","groups":["frontWing"]},
-{"part":"FrontNoseCover","copy":1,"label":"Nose cover","type":"printed","groups":["frontWing"],"moves":[{"move":[0,156,0],"from":0.24,"to":0.42}]},
+{"part":"FrontNoseCover","copy":1,"label":"Nose cover","type":"printed","groups":["frontWing","noseCover"],"moves":[{"move":[0,156,0],"from":0.24,"to":0.42}]},
 {"part":"FrontWingFixed","copy":1,"label":"Front wing, fixed part","type":"printed","groups":["frontWing"],"moves":[{"move":[0,-45,0],"from":0.5,"to":0.66}]},
 {"part":"FrontEndplateLeft","copy":1,"right":["FrontEndplateRight",1],"label":"Front wing endplate","type":"printed","groups":["frontWing","wingEnd"]},
 {"part":"FrontFinBottomLeft","copy":1,"right":["FrontFinBottomRight",1],"label":"Front wing fin, bottom","type":"printed","motion":"wingLow","groups":["frontWing","fins","finLow"]},
@@ -244,7 +245,7 @@
 {"part":"ScrewM2x8_Button","copy":2,"right":["ScrewM2x8_Button",1],"label":"Ball joint screw, top fin, M2x8","type":"bought","motion":"wingTop","groups":["frontWing","fins","finTop","finLinks"],"moves":[{"move":[0.0,0.0,16.0],"from":0.7,"to":0.88}]},
 {"part":"ScrewM3x20","copy":15,"right":["ScrewM3x20",13],"label":"Nose screw, M3x20","type":"bought","groups":["frontWing"],"moves":[{"move":[0.0,0.0,35.0],"from":0.02,"to":0.2}]},
 {"part":"ScrewM3x20","copy":16,"right":["ScrewM3x20",14],"label":"Nose screw, M3x20","type":"bought","groups":["frontWing"],"moves":[{"move":[0.0,0.0,35.0],"from":0.02,"to":0.2}]},
-{"part":"ButtonScrewM3x20","copy":4,"right":["ButtonScrewM3x20",3],"label":"Nose cover screw, M3x20","type":"bought","groups":["frontWing"],"moves":[{"move":[0,156,0],"from":0.24,"to":0.42},{"move":[0.0,30.0,0.0],"from":0.1,"to":0.3}]},
+{"part":"ButtonScrewM3x20","copy":4,"right":["ButtonScrewM3x20",3],"label":"Nose cover screw, M3x20","type":"bought","groups":["frontWing","noseCover"],"moves":[{"move":[0,156,0],"from":0.24,"to":0.42},{"move":[0.0,30.0,0.0],"from":0.1,"to":0.3}]},
 {"part":"ScrewM3x8_Button","copy":3,"right":["ScrewM3x8_Button",1],"label":"Front wing screw, M3x8","type":"bought","groups":["frontWing"],"moves":[{"move":[0,-45,0],"from":0.5,"to":0.66},{"move":[0.0,16.0,0.0],"from":0.62,"to":0.78}]},
 {"part":"ScrewM3x8_Button","copy":4,"right":["ScrewM3x8_Button",2],"label":"Front wing screw, M3x8","type":"bought","groups":["frontWing"],"moves":[{"move":[0,-45,0],"from":0.5,"to":0.66},{"move":[0.0,16.0,0.0],"from":0.62,"to":0.78}]},
 {"part":"ScrewM3x10_Button","copy":3,"right":["ScrewM3x10_Button",1],"label":"Endplate screw, M3x10","type":"bought","groups":["frontWing","wingEnd"],"moves":[{"move":[0.0,0.0,18.0],"from":0.7,"to":0.88}]},

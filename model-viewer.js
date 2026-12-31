@@ -166,9 +166,12 @@
           used[key] = 1; e = e || {};
           var kind = /tire/i.test(q.part) ? "tire" : e.type === "printed" ? "printed" : "bought";
           info = { kind: kind, name: e.label || q.part, type: e.type || "", steps: e.steps || [],
-            motion: e.motion || null, side: e.side || "left", cover: (e.groups || []).indexOf("cover") >= 0,
-            // which cover button shows and hides it: "main" for the top cover with the halo, "front" for the rest
-            coverSet: (e.groups || []).indexOf("cover") < 0 ? null : (e.groups || []).indexOf("topCover") >= 0 ? "main" : "front" };
+            motion: e.motion || null, side: e.side || "left" };
+          // which cover button shows and hides it: "nose" for the nose cover ("noseCover" group), "main" for the
+          // top cover with the halo ("cover" and "topCover"), "front" for the rest of the "cover" group
+          var gs = e.groups || [];
+          info.coverSet = gs.indexOf("noseCover") >= 0 ? "nose" : gs.indexOf("cover") < 0 ? null : gs.indexOf("topCover") >= 0 ? "main" : "front";
+          info.cover = !!info.coverSet;
         } else {     // older models: moves along the spin axis, coloured by kind
           info = { kind: q.kind, name: q.name, type: "", steps: (q.moves || []).map(function (mv) {
             return { move: [0, 0, mv[0]], from: mv[1], to: mv[2] }; }) };
@@ -929,7 +932,7 @@
     // sliders set lift and steer instead of the looping animations.
     var motionRow = fig.querySelector(".model-motion"), coverBtns = fig.querySelectorAll(".model-cover-toggle");
     var coverParts = parts.filter(function (p) { return p.cover; });
-    // setCover(show) shows or hides both covers; setCover(show, "front" or "main") just that one
+    // setCover(show) shows or hides all the covers; setCover(show, "nose", "front" or "main") just that one
     var setCover = function (show, which) {
       coverParts.forEach(function (p) { if (!which || p.coverSet === which) p.hidden = !show; });
       coverBtns.forEach(function (b) { if (!which || b.dataset.cover === which) b.setAttribute("aria-pressed", String(show)); });
@@ -1019,6 +1022,15 @@
       if (!coverParts.some(function (p) { return p.coverSet === which; })) { b.hidden = true; return; }
       b.addEventListener("click", function () { setCover(b.getAttribute("aria-pressed") !== "true", which); });
     });
+    // the Covers menu: closes when you click outside it or press Escape, and goes away if there are no covers
+    var coverMenu = fig.querySelector(".model-covers");
+    if (coverMenu) {
+      if (!coverParts.length) coverMenu.hidden = true;
+      document.addEventListener("click", function (e) { if (coverMenu.open && !coverMenu.contains(e.target)) coverMenu.open = false; });
+      coverMenu.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && coverMenu.open) { coverMenu.open = false; coverMenu.querySelector("summary").focus(); }
+      });
+    }
 
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {

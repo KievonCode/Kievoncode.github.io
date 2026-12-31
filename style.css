@@ -302,7 +302,7 @@ img.zoom{cursor:zoom-in}
 /* no WebGL: a still image of the model, with a small note on it */
 .model-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
 .model-note.is-small{inset:auto 0 0 0;display:block;padding:.45rem .9rem;font:400 .75rem/1.4 var(--mono);text-align:left;background:rgba(15,16,18,.85)}
-/* Suspension, Steering, Front cover, Main cover and Drive: on/off toggles (a filled square when on) */
+/* Suspension, Steering, Wings, the covers and Drive: on/off toggles (a filled square when on) */
 .model-motion{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin-top:.7rem;font-family:var(--mono);font-size:.8rem;color:var(--muted)}
 .model-motion[hidden],.model-motion [hidden]{display:none}
 .model-toggle{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem;font:inherit;color:var(--text);background:none;border:1px solid var(--line);border-radius:4px;padding:.25rem .75rem;cursor:pointer}
@@ -313,13 +313,23 @@ img.zoom{cursor:zoom-in}
 .model-motion-range{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem}
 .model-motion-range input{width:7rem;accent-color:var(--accent);cursor:pointer}
 .model-failed .model-motion{display:none}
+/* Covers: a menu button that opens a small panel with one toggle per cover */
+.model-covers{position:relative}
+.model-covers>summary{list-style:none}
+.model-covers>summary::-webkit-details-marker{display:none}
+.model-covers>summary::before{display:none}
+.model-covers[open]>summary{border-color:var(--accent);color:var(--accent-soft)}
+.model-cover-menu{position:absolute;z-index:5;top:calc(100% + .35rem);left:0;display:flex;flex-direction:column;gap:.4rem;min-width:100%;padding:.45rem;background:var(--bg);border:1px solid var(--line);border-radius:4px;box-sizing:border-box}
+.model-cover-menu .model-toggle{white-space:nowrap}
 @media (max-width:40rem){
   .model-top .model-stage{aspect-ratio:4 / 3}
   .model-motion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
   .model-toggle,.model-motion-range{min-height:2.75rem}
   .model-toggle{justify-content:center;gap:.4rem;padding:.25rem .35rem}
   .model-motion-range{grid-column:span 2}.model-motion-range input{flex:1}
-  .model-wings,.model-drive{grid-column:span 2}
+  .model-wings{grid-column:span 2}
+  .model-covers>summary{display:flex;width:100%;box-sizing:border-box}
+  .model-cover-menu .model-toggle{justify-content:flex-start;padding:.25rem .75rem}
 }
 
 /* ---------- Projects still being built: status, facts, progress, roadmap, build log ---------- */

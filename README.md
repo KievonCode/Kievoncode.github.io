@@ -95,9 +95,11 @@ next item `"In progress"` and add a build log entry for it.
      `three-math.js` gives them the three.js maths they need). `wingTargets` in `wing-motion.js` decides
      how the wings react to braking and corners. Their points are in the STEP file's own mm, so if the suspension
      geometry changes in CAD, those files need new points.
-   - Parts in the `cover` group (the front cover, the top cover with the halo, and their screws) are
-     the ones the cover buttons show and hide. Main cover shows and hides the ones also in the
-     `topCover` group (the top cover with the halo and its screws); Front cover shows and hides the rest.
+   - The Covers menu shows and hides the covers, each with its own toggle. Nose cover shows and hides
+     the parts in the `noseCover` group (the nose cover and its screws; the group has no moves of its
+     own). Parts in the `cover` group (the front cover, the top cover with the halo, and their screws)
+     are the other two: Main cover shows and hides the ones also in the `topCover` group (the top cover
+     with the halo and its screws); Front cover shows and hides the rest.
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).
