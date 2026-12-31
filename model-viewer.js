@@ -246,16 +246,20 @@
       flap: { on: false, v: 0, offFrom: 0, offAt: 0 }   // least drag to most grip, see wing-motion.js)
     };
     /* ----- active wings: the Wings demo, and Drive ----- */
-    var WINGS = ["wingL", "wingR", "flap"], wings = { on: false, clock: 0 };
-    var wingRest = linkage && linkage.WING_REST ? [linkage.WING_REST.front, linkage.WING_REST.front, linkage.WING_REST.flap] : [0, 0, 0];
-    var DEMO = [[[0, 0, 0], "Straight: front fins flat, rear flap open"], [[1, 1, 1], "Braking: all wings steep"],
-      [[0.4, 1, 1], "Right corner: right front fins steepest"], [[0, 0, 0], "Straight: front fins flat, rear flap open"],
-      [[1, 1, 1], "Braking: all wings steep"], [[1, 0.4, 1], "Left corner: left front fins steepest"]];
-    var hint = fig.querySelector(".model-hint"), hintText = hint ? hint.textContent : "", hintAt = 0;
-    var say = function (text, now) { // what the wings are doing, in place of the hint; changes at most twice a second
-      if (!hint || hint.textContent === (text || hintText) || (text && now - hintAt < 500)) return;
-      hint.textContent = text || hintText; hintAt = now;
+    var WINGS = ["wingL", "wingR", "flap"], wings = { on: false, clock: 0, from: [0, 0, 0] };
+    // Wings demo: seconds for one stroke (least drag to most grip, or back), seconds held at each end,
+    // and full sweeps (there and back) before the next pattern
+    var WING_MOVE = 0.26, WING_HOLD = 0.08, WIGGLE_SWEEPS = 4, WING_CYCLE = 2 * (WING_MOVE + WING_HOLD);
+    // the demo's patterns: where each of left fins, right fins and rear flap is in its sweep, in turns (0.5 = opposite):
+    // all together, front left and right opposite, front against the rear, one after another
+    var WIGGLES = [[0, 0, 0], [0, 0.5, 0], [0, 0, 0.5], [0, 1 / 3, 2 / 3]];
+    var wiggle = function (u) { // 0 to 1 and back over one turn of u: held a moment at each end, then a quick snap across
+      u -= Math.floor(u);
+      var s = (u % 0.5) * 2, h = WING_HOLD / (WING_HOLD + WING_MOVE), k = s < h ? 0 : (s - h) / (1 - h);
+      var e = k * k * k / (k * k * k + (1 - k) * (1 - k) * (1 - k)); // slow off the end, fast through the middle
+      return u < 0.5 ? e : 1 - e;
     };
+    var wingRest = linkage && linkage.WING_REST ? [linkage.WING_REST.front, linkage.WING_REST.front, linkage.WING_REST.flap] : [0, 0, 0];
     var moveWings = function (to, dt) { // eases the three wing positions towards their targets, like small servos
       WINGS.forEach(function (k, i) {
         var d = to[i] - wingRest[i] - motionVals[k].v, most = 5 * dt;
@@ -433,14 +437,20 @@
         if (hasWings) { // the wings follow the braking and how hard the car is cornering right now
           var brake = -drive.ax / RACE.BRAKE, corner = drive.v * drive.v * RACE.at(drive.sc).kp / RACE.GRIP, w = linkage.wingTargets(brake, corner);
           moveWings([w.left, w.right, w.flap], dt / 1000);
-          say(DEMO[w.flap < 0.35 ? 0 : brake > 0.3 ? 1 : corner > 0 ? 2 : 5][1], now);
         }
         return true;
       }
-      if (wings.on && !reduced) {
-        wings.clock += dt / 1500; // 1.5 s for each step of the demo
-        var step = DEMO[Math.floor(wings.clock) % DEMO.length];
-        moveWings(step[0], dt / 1000); say(step[1], now); busy = true;
+      if (wings.on && !reduced) { // the demo: the wings snap up and down through their full range, in a few
+        wings.clock += dt / 1000;   // patterns that blend into each other over half a second
+        var nW = WIGGLES.length, perPattern = WIGGLE_SWEEPS * WING_CYCLE, slot = Math.floor(wings.clock / perPattern);
+        var cur = WIGGLES[slot % nW], prev = WIGGLES[(slot + nW - 1) % nW];
+        var blend = slot === 0 ? 1 : ease((wings.clock - slot * perPattern) / 0.5), mixIn = ease(wings.clock / 0.3);
+        WINGS.forEach(function (k, i) {
+          var d = ((cur[i] - prev[i]) % 1 + 1.5) % 1 - 0.5, ph = prev[i] + d * blend; // the short way round
+          var to = wiggle(wings.clock / WING_CYCLE + ph) - wingRest[i];
+          motionVals[k].v = wings.from[i] + (to - wings.from[i]) * mixIn;
+        });
+        busy = true;
       }
       ["lift", "steer", "roll", "pitch"].concat(WINGS).forEach(function (k, i) {
         var s = motionVals[k];
@@ -944,13 +954,12 @@
     function setWings(on) {
       if (reduced || !hasWings || wings.on === on) return;
       wings.on = on; wings.clock = 0;
-      if (on) setDrive(false); else releaseWings();
+      if (on) { setDrive(false); wings.from = WINGS.map(function (k) { return motionVals[k].v; }); } else releaseWings();
       if (wingBtn) wingBtn.setAttribute("aria-pressed", String(on));
       request();
     }
     function releaseWings() {
       WINGS.forEach(function (k) { motionVals[k].offFrom = motionVals[k].v; motionVals[k].offAt = performance.now(); });
-      say("", 0);
     }
     // Drive turns Suspension, Steering and the Wings demo off and plays the lap; pressing it again stops it
     // and the wheels and wings ease back to rest. The covers stay as they are.
