@@ -57,16 +57,16 @@ window.SITE = {
     },
     /* ===== 3D PRINTED FORMULA CAR (rc-car.html) =====
        Everything about this project is in this one block: the home page card and the project
-       page both read it. See README.md, "Updating the 3D printed formula car", for how to add a
-       build log entry, move a roadmap item to Done, or replace the 3D model. */
+       page both read it. See README.md, "Updating the 3D printed formula car", for how to
+       move a step to Done So Far, or replace the 3D model. */
     {
       id: "rc-car", nav: "3D Printed Formula Car", title: "3D Printed Formula Car",
       meta: "Personal project",
-      status: "In progress: active wing CAD done, electronics mounts next",   // shown on the home page card and at the top of the page
-      updated: "December 30, 2026",                                     // date of the latest build log entry
+      status: "In progress: designing it in CAD",   // shown on the home page card and at the top of the page
+      updated: "December 30, 2026",                                     // date of the latest work on the car
       tools: ["SolidWorks", "3D printing"],
-      card: { src: "images/rc-car-front-cover.png", alt: "CAD render of the 3D printed formula car so far, with its halo, sidepods and front suspension" },   // image on the home page card
-      summary: "Designing a radio controlled, open wheel formula-style car from scratch at about 1/10 scale, with most of its structure 3D printed. So far I have modeled the front end, the chassis and most of the body in SolidWorks: the front suspension and steering, the chassis with a ground effect floor, the top cover with its halo, the rear suspension with its gearbox, and the front and rear wings, which move with small servos.",
+      card: { src: "images/rc-car-front-cover.png", alt: "CAD render of the 3D printed formula car, with its front and rear wings and halo" },   // image on the home page card
+      summary: "A radio controlled formula car that I’m designing from scratch at about 1/10 scale, with most of it 3D printed. It has pushrod suspension and wings that move, and the 3D view lets you take it apart and drive it.",
       // The 3D view at the top of the page, in place of a photo. models/front.json is converted from the
       // SolidWorks STEP file in _cad/step/ by _cad/build_model.py; models/front-moves.json says how each
       // part slides apart and which parts move with the suspension and steering (front-motion.js, rear-motion.js).
@@ -84,148 +84,45 @@ window.SITE = {
           "Rear hub", "Rear upper arm", "Rear lower arm", "Rear shock body", "Gearbox, upper half", "Motor, 540 size",
           "Nose cover", "Front wing, fixed part", "Front wing endplate", "Front wing fin, top", "Rear wing flap (DRS)", "Rear wing side plate"],
         alt: "3D model of the car so far",
-        caption: "The car so far - drag to rotate, slide or press Play to explode the assembly, turn on Suspension, Steering or Wings to see them move or press Drive, tap a part to see what it is",
-        note: "The way the wings react is an idea shown in this 3D view, not tested control code. The shocks have no springs, and the shocks, wing servos, ball joints, tires, motor, gears, differential and driveshafts are approximate shapes.",
+        caption: "Drag to turn the car and tap a part to name it. Press Play to take it apart, or Drive to see it on a track.",
+        note: "Bought parts, like the motor and shocks, are approximate shapes. How the wings react is an idea, not tested code.",
         parts: [["3D printed parts", "printed"], ["Bought hardware", "bought"], ["Tires", "tire"]]
       },
       sections: [
         { heading: "About the Project", text: [
-          "I’m designing a radio controlled, open wheel formula-style car from scratch. It is about 1/10 scale, and most of its structure will be 3D printed. It is my own design and doesn’t follow any competition’s rules.",
-          "The goal is a small platform for vehicle dynamics, aerodynamics and control. First I want a car that drives well, and then I’ll add moving aerodynamics, active suspension, torque vectoring and self driving."],
+          "I’m designing a radio controlled formula car from scratch. It’s about 1/10 scale, and most of it will be 3D printed.",
+          "First I want a car that drives well. Then I’ll use it to try out active wings, active suspension, torque vectoring and self driving."],
           facts: [
-            ["Size", "40 to 50 cm long, and about 226 mm wide at the front over the tires"],
-            ["Tires", "Bought RC tires, 64 mm across and 27 mm wide, on rims I design myself"],
-            ["Suspension", "Double wishbones with inboard, F1 style shocks worked by pushrods, front and rear. The shocks are 53 mm long RC shocks."],
-            ["Drivetrain", "Rear wheel drive in CAD: one 540 size motor, spur gears, a bevel gear differential and dogbone driveshafts, about 6 to 1 in total"],
-            ["Tools", "SolidWorks for CAD, and 3D printing at Western University’s Morrissette Entrepreneurship makerspace. I plan to use Ansys for FEA and CFD."]
+            ["Size", "About 57 cm long and 23 cm wide"],
+            ["Suspension", "Double wishbones with pushrods, and the shocks inside the body"],
+            ["Drive", "One motor turns the rear wheels through gears and a differential"],
+            ["Wings", "Front fins and a rear flap, moved by three small servos"],
+            ["Designed in", "SolidWorks"]
           ],
           photos: [] },
-        { heading: "Front End", text: [
-          "The first part of the car I modeled was the front left corner. I then mirrored it to make the right side and designed the front chassis section, the steering and the inboard front suspension, and added a smooth top cover, so the whole front of the car is done in CAD. I also built CAD models of the bought parts, like the bearings, screws, ball joints, axles, shocks and tires, so everything can be fitted together before I order anything."],
-          photos: [] },
-        { heading: "Progress So Far", id: "progress",
-          progress: [
-            { status: "Done", title: "Active front and rear wing CAD, December 30, 2026", items: [
-              "Designed a nose with a removable cover, and a front wing with three fins on each side that tilt together",
-              "Gave the left and right fins their own small servo, so each side can move by itself",
-              "Designed a rear wing with one large flap that opens and closes like an F1 DRS flap, worked by a third servo",
-              "Modeled the links, servo arms and ball joint rods that move them"] },
-            { status: "Done", title: "Rear suspension and gearbox CAD, December 28, 2026", items: [
-              "Designed the rear double wishbone suspension, with pushrods and inboard shocks lying low under the top cover",
-              "Designed a two piece printed gearbox that holds the motor, the gears and the differential, and slides out of the back as one unit",
-              "Chose the differential, gears and driveshafts to design around, and modeled approximate versions of them",
-              "Made the rear hubs reach below the axle, so the lower arm holds them from further down",
-              "Replaced every heat insert in the car with longer screws or with nuts",
-              "Checked in CAD that nothing hits with the rear wheels moving 6 mm up and down"] },
-            { status: "Done", title: "Chassis and body CAD, December 27, 2026", items: [
-              "Designed the mid and rear chassis, with sidepods and a ground effect floor built in",
-              "Designed a one piece top cover with a halo, roll hoop, camera mount and fin, held by six screws",
-              "Joined the front and mid chassis with six screws, and joined the mid and rear chassis with six more",
-              "Checked in CAD that the front tires clear the body with the wheels moving 6 mm up and down, at full steering",
-              "Designed a printed cover for each front hub that looks like an F1 brake duct"] },
-            { status: "Done", title: "Front end CAD, December 26, 2026", items: [
-              "Mirrored the front left corner to make the right side",
-              "Designed the front chassis section, a 50 x 50 mm square tube with 3 mm walls",
-              "Designed the steering linkage",
-              "Designed the inboard, F1 style front suspension with pushrods, pivots and shocks",
-              "Designed separate bolted shock mounts with several mounting holes",
-              "Chose the shocks: 53 mm long RC shocks",
-              "Added a smooth top cover, held by four screws, and shaped the chassis sides to blend into it",
-              "Checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering",
-              "Supported the right steering pivot pin at both ends, and filled in old screw cutouts in the chassis side walls"] },
-            { status: "Done", title: "Front left corner CAD, December 2026", items: [
-              "Chose the scale, tires and overall layout",
-              "Modeled the front left corner in SolidWorks: rim, knuckle, wheel bearings, axle, upper and lower arms, and ball joints (25 parts)",
-              "Built CAD models of the bought parts so everything can be fitted together before I order",
-              "Gave the upper and lower arms an upside down airfoil shape",
-              "Set the lower arm slightly longer than the upper one for about 1.6 degrees of negative camber",
-              "Added an angled ball joint mount on the lower arm for the pushrod"] },
-            { status: "In progress", title: "Electronics mounts", items: [
-              "The places for the battery, the electronics and the steering servo come next"] },
-            { status: "Planned", title: "Not started yet", items: [
-              "Nothing has been printed, ordered, assembled, driven or tested yet",
-              "No full FEA or CFD has been run, so I don’t know yet how much downforce or drag the wings make. The pivots, mounts and rear hubs only have rough strength estimates",
-              "The electronics mounts aren’t designed yet, the steering servo isn’t placed, and there is no control code for the wings"] }
+        // one line for each finished part of the car, in the order it was done
+        { heading: "Done So Far", id: "done", done: true,
+          steps: [
+            ["Front suspension and steering", "Arms, pushrods and shocks for both front wheels, and one steering bar that turns them together."],
+            ["Chassis and floor", "Three sections bolted together, with sidepods and a floor shaped to pull the car down."],
+            ["Body", "A front cover, and one top cover with the halo. Both come off with a few screws."],
+            ["Rear suspension and gearbox", "Pushrod suspension like the front, around a gearbox that slides out in one piece."],
+            ["Active wings", "Three tilting fins on each side at the front, and a rear flap that opens like DRS on an F1 car."],
+            ["Movement check", "Checked in CAD that the wheels, steering and wings move without hitting anything."]
           ],
+          textAfter: ["This is all in CAD. Nothing has been printed, ordered or tested yet."],
           photos: [] },
-        { heading: "How It’s Designed", text: [
-          "The front chassis section is a 50 x 50 mm square tube with 3 mm walls. The suspension arm mounts sit inside the tube, so the outside stays smooth. A smooth top cover, held by four screws, sits on top, and I shaped the chassis sides to blend into it.",
-          "The rest of the chassis is two more printed pieces, a mid section and a rear section. The sidepods and the floor are part of them. The floor has fences at the front and tunnels underneath that rise into a diffuser at the back, like a 2022 F1 car, while the halo, roll hoop and body follow the 2021 shape. One top cover closes the car and comes off with six screws. The model at the top of this page has 412 parts.",
-          "Each front hub has a printed cover shaped like an F1 brake duct, with a scoop in front of the axle and a round plate behind the wheel. The ball joint screws hold it on, and a hole in it lets a hex key reach the axle.",
-          "The suspension is a double wishbone setup with inboard, F1 style shocks. A pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis. The shock mounts are separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis. The shocks are 53 mm long RC shocks.",
-          "The rear suspension works the same way, with the shocks low and in front of the axle so the top cover fits over them. A toe link behind the axle keeps each rear wheel pointing straight. The rear hubs reach below the axle, and the lower arms bolt to the chassis through a cutout in each side of the floor.",
-          "One 540 size motor will drive the rear wheels. A small gear on the motor turns a larger one, which turns a bevel gear and the differential, and a driveshaft runs from the differential to each wheel. The motor turns about six times for each turn of the wheels. All of it sits in a printed gearbox in two halves that also carries the pivots and shocks, so I can slide the whole unit out of the back after taking out the screws and disconnecting the lower arms.",
-          "The front and rear wings are active, and their look is based on the 2021 Mercedes F1 car. On each side of the nose, three fins sit above a fixed front wing. A servo inside the nose tilts the top fin through a rod with ball joints, and two links turn the other two fins with it. The top fin tilts from 14 to 48 degrees. The left and right sides move separately.",
-          "The rear wing has a fixed element and one large flap between two side plates. A servo in the box under the wing turns the flap from 56 degrees, closed, to 22 degrees, open, to cut drag on straights like DRS on an F1 car.",
-          "In the 3D view, the Wings button plays a short demo, and the wings also react while Drive plays. On a straight, the front fins lie flat and the rear flap is open. Under braking, everything goes steep. In a corner, the tighter the turn, the more the wings move, and the front fins on the inside go steepest. This is one idea for the control, and I haven’t picked the final one.",
-          "I don’t use heat inserts anywhere, because I expect them to pull out of the plastic. Each screw either goes deep into the printed part or through it into a nut.",
-          "For the steering, one bar on two short swinging arms, running on small bearings, steers both front wheels. A long rod will connect it to the servo. The right arm’s pivot pin is held at both ends, by the chassis floor and by a small bar from the side wall. I checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering. In the 3D view at the top of the page, the Suspension and Steering buttons show this normal suspension and steering moving through that range, front and rear.",
-          "I gave the upper and lower arms an upside down airfoil shape. The lower arm is slightly longer than the upper one, 43.7 mm against 43 mm, which gives the wheel about 1.6 degrees of negative camber.",
-          "The tires are bought RC tires, 64 mm across and 27 mm wide, and I designed the rims myself to fit them. Before ordering anything, I modeled the bought parts in CAD, so I can check that everything fits together in the assembly first."],
-          photos: [] },
-        { heading: "What’s Next", text: [
-          "These are the steps I have planned for the car. The first four get a car that drives well; the last four are the goals that the platform is for. Apart from the wings, I haven’t chosen their hardware yet."],
-          roadmap: [
-            { title: "Front corner CAD", status: "Done", text: "Finished the suspension and steering, and mirrored it to the right side." },
-            { title: "Chassis, rear end and bodywork", status: "In progress", text: "The chassis, floor, sidepods, top cover, rear suspension, gearbox and wings are done in CAD. The electronics mounts aren’t designed yet." },
-            { title: "Simulation", status: "Planned", text: "FEA on the suspension arms, CFD on the wings and body." },
-            { title: "Print, assemble and drive", status: "Planned", text: "Build a first radio controlled version." },
-            { title: "Active aero", status: "In progress", text: "The wings and their servos are modeled in CAD, and the control code comes later. The left front wing, right front wing and rear wing each move independently with their own servo, to cut drag on straights, add downforce for braking and cornering, and use different left and right settings in turns." },
-            { title: "Active suspension", status: "Planned", text: "Actuators that adjust the suspension while driving, to control roll, pitch and ride height." },
-            { title: "Torque vectoring with hub motors", status: "Planned", text: "Motors in the wheel hubs, each controlled separately, so the car can send different torque to each wheel and help itself turn. The current parts plan uses a single motor, so this is a later version of the car." },
-            { title: "Autonomous driving", status: "Planned", text: "Sensors and an onboard computer, so the car can follow a course by itself." }
-          ],
-          photos: [] },
-        { heading: "Build Log", id: "build-log",
-          // newest entry first
-          log: [
-            { date: "December 30, 2026", title: "Smoother sidepod intakes", items: [
-              "Reshaped the edge of the sidepod intakes on the top cover into one smooth curve"] },
-            { date: "December 30, 2026", title: "Active front and rear wings", items: [
-              "Designed a new nose that bolts to the front chassis with four screws, with a cover that comes off to reach the servos",
-              "Designed a front wing with three tilting fins on each side. Two links join the fins, and one servo per side turns them",
-              "Designed a rear wing with a large DRS style flap, a servo in the box under it, and two side plates",
-              "Used ball joints at both ends of every servo rod",
-              "Added a Wings button to the 3D view, and made the wings react to braking and corners while Drive plays"] },
-            { date: "December 28, 2026", title: "Rear suspension and gearbox", items: [
-              "Designed the rear double wishbone suspension: a pushrod from each lower arm turns a pivot, which squeezes a shock lying low under the top cover",
-              "Designed a printed gearbox in two halves around a 540 size motor, spur gears and a bevel gear differential, with a dogbone driveshaft to each wheel",
-              "Lowered the joint between each rear hub and its lower arm, and moved the lower arm mounts to the chassis, with a cutout in the floor for each arm",
-              "Replaced all the heat inserts with longer screws or nuts",
-              "Supported the front of the shock mount and held the toe link mounts from both sides",
-              "Checked in CAD that nothing hits with the rear wheels moving 6 mm up and down",
-              "Replaced the placeholder rear wheels in the 3D view, so the real rear suspension moves when you press Suspension or Drive, and the driveshafts turn with the wheels"] },
-            { date: "December 27, 2026", title: "Front hub covers", items: [
-              "Designed a printed cover for each front hub, with a scoop in front of the axle and a slot that points air into the wheel",
-              "Made each front hub 2 mm longer, so the axle clears the ball joint screws",
-              "Lined up the front cover with the sidepods, so the tops sit flush",
-              "Added a lock nut and a longer screw to each front steering ball joint"] },
-            { date: "December 27, 2026", title: "Chassis, floor and top cover", items: [
-              "Designed the mid and rear chassis, with the sidepods and a ground effect floor built in",
-              "Shaped the floor with fences at the front, tunnels underneath and a diffuser at the back",
-              "Designed the top cover with a halo, roll hoop, camera mount and rear fin. The halo’s front pillar slides into a slot in the front cover",
-              "Joined the front chassis to the mid chassis with six screws",
-              "Joined the mid chassis to the rear chassis with six more screws into heat inserts, and added placeholder rear wheels until the rear suspension is designed"] },
-            { date: "December 26, 2026", title: "Steering pin support", items: [
-              "Added a small bar to the front chassis that holds the top of the right steering pivot pin, so the pin is held at both ends",
-              "Made that pin longer, and added a cap on top and a spacer ring under the bar",
-              "Filled in old screw cutouts in the chassis side walls"] },
-            { date: "December 26, 2026", title: "The whole front end is modeled", items: [
-              "Mirrored the front left corner to make the right side",
-              "Designed the front chassis section around a 50 x 50 mm square tube with 3 mm walls. The arm mounts sit inside it, so the outside stays smooth",
-              "Designed the steering: one bar on two short swinging arms, running on small bearings, that steers both front wheels. A long rod will connect it to the servo",
-              "Designed the inboard, F1 style front suspension: a pushrod from each lower arm turns a pivot, which squeezes a shock lying along the chassis",
-              "The shock mounts are separate bolted pieces with several mounting holes, so I can tune the suspension and replace a broken mount without reprinting the chassis",
-              "Chose the shocks: 53 mm long RC shocks",
-              "Added a smooth top cover, held by four screws, and shaped the chassis sides to blend into it",
-              "Checked in CAD that the new parts don’t get in the way with the wheels moving 6 mm up and down, and at full steering"] },
-            { date: "December 2026", title: "Front left corner CAD", items: [
-              "Chose the scale, tires and overall layout, and made a parts budget",
-              "Modeled the front left corner in SolidWorks, a 25 part assembly",
-              "Built CAD models of the bought parts: bearings, screws, ball joints, axle and tire",
-              "Shaped the upper and lower arms as upside down airfoils, with the lower arm 43.7 mm long against the upper arm’s 43 mm for about 1.6 degrees of negative camber",
-              "Added an angled ball joint mount on the lower arm for the pushrod",
-              "Started on the front suspension: pushrod, rocker, shock and steering link"] }
+        // the first four finish the car, the rest are the goals it is being built for
+        { heading: "What’s Next", id: "next",
+          steps: [
+            ["Electronics", "Find places and design mounts for the steering servo, battery and electronics."],
+            ["Get it ready to print", "Thicken the thin walls and finish checking the whole car."],
+            ["Simulation", "Test the strength of the suspension parts, and the airflow over the wings and body."],
+            ["Print, build and drive", "A first version that drives by remote control."],
+            ["Wing control", "Code that moves the wings for straights, braking and corners."],
+            ["Active suspension", "Adjust the suspension while driving to control how the car leans."],
+            ["Torque vectoring", "A later version with a motor in each wheel hub, to help the car turn."],
+            ["Self driving", "Sensors and a small computer, so the car can follow a course by itself."]
           ],
           photos: [] }
       ],

@@ -10,36 +10,23 @@ Everything about this project is one block in `data.js`, starting at the comment
 `3D PRINTED FORMULA CAR`. The home page card and `rc-car.html` both read it, so change it there
 and both stay in step.
 
-### Add a build log entry
+### Update the page
 
-In the `Build Log` section, add an entry at the **top** of `log` (newest first):
+The page is kept short on purpose: the 3D view, then `About the Project`, `Done So Far` and
+`What’s Next`. Each step is a short title and one plain line:
 
 ```js
-{ date: "January 2027", title: "Front suspension CAD", items: [
-  "What you did, one short line each",
-  "Another thing you finished"] },
+["Electronics", "Find places and design mounts for the steering servo, battery and electronics."],
 ```
 
-Then update the two lines at the top of the block, which show on the home page card and the page:
+When a step is finished, move its line from `What’s Next` to `Done So Far` and reword it. Steps with
+`done: true` in their section get check marks; the others are numbered. Then update the two lines at
+the top of the block, which show on the home page card and the page:
 
 ```js
-status: "In progress: front suspension CAD",
+status: "In progress: designing it in CAD",
 updated: "January 2027",
 ```
-
-If the work also changes what's done, add it to the `Done` group in `Progress So Far`, and take it
-out of the `In progress` group.
-
-### Move a roadmap item to done
-
-In `What's Next`, change the item's `status`. Use exactly one of these three, which set its badge:
-
-```js
-{ title: "Front corner CAD", status: "Done", text: "..." },
-```
-
-`"Done"` (filled purple), `"In progress"` (purple outline) or `"Planned"` (gray). Then mark the
-next item `"In progress"` and add a build log entry for it.
 
 ### Replace the 3D model
 
@@ -115,5 +102,5 @@ next item `"In progress"` and add a build log entry for it.
    at the top of the page only if the browser can't run the 3D view) and
    `images/rc-car-front-cover.png` (the image on the home page card). Screenshots of the assembled
    view at the start angle work for both.
-6. Update the text: the `Front End` paragraph (part count), a build log entry, and the `status`
-   and `updated` lines, so the home page card matches the page.
+6. Update the text: the `Done So Far` and `What’s Next` steps, and the `status` and `updated` lines,
+   so the home page card matches the page.

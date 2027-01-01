@@ -334,30 +334,43 @@ img.zoom{cursor:zoom-in}
   .model-drive{grid-column:span 2}
 }
 
-/* ---------- Projects still being built: status, facts, progress, roadmap, build log ---------- */
+/* ---------- Projects still being built: status and facts ---------- */
 .status{margin:.35rem 0 0;font:400 .8rem/1.6 var(--mono);color:var(--accent-soft)}
 .status::before{content:"";display:inline-block;width:.45em;height:.45em;margin-right:.6em;border-radius:50%;background:var(--accent);vertical-align:.12em}
 .status span{color:var(--muted)}
 .page-head .status{margin-top:.5rem}
 .project-block .status{margin-bottom:-.35rem}
 .facts{margin-top:1.5rem}
-.chip{display:inline-block;padding:.05rem .5rem;font:500 .72rem/1.6 var(--mono);letter-spacing:.02em;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap;vertical-align:.12em}
-.chip.is-done{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.chip.is-in-progress{border-color:var(--accent);color:var(--accent-soft)}
-.progress{display:grid;gap:1.75rem}
-.progress-group h3{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.4rem}
-.progress-group ul{margin:0}
-.roadmap{list-style:none;margin:1.5rem 0 0;padding:0;counter-reset:step;border-left:1px solid var(--line)}
-.roadmap li{position:relative;counter-increment:step;padding:0 0 1.5rem 2.75rem;max-width:none}
-.roadmap li:last-child{padding-bottom:0}
-.roadmap li::before{content:counter(step);position:absolute;left:-.8rem;top:.05rem;width:1.6rem;height:1.6rem;display:flex;align-items:center;justify-content:center;font:500 .75rem/1 var(--mono);color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:50%}
-.roadmap li.is-done::before{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.roadmap li.is-in-progress::before{border-color:var(--accent);color:var(--accent-soft)}
-.roadmap-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem .75rem}
-.roadmap h3{font-size:1.05rem}
-.roadmap p{margin:.3rem 0 0;color:var(--muted)}
-.log{list-style:none;margin:0;padding:0}
-.log>li{max-width:none;padding-left:1.25rem;border-left:2px solid var(--accent)}
-.log>li+li{margin-top:2rem}
-.log h3{margin:.1rem 0 .5rem}
-.log ul{margin:0;list-style:disc}
+
+/* ---------- Steps: what is done (check marks) and what comes next (numbers) ---------- */
+.steps{list-style:none;margin:1.5rem 0 0;padding:0;counter-reset:step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2rem}
+.steps li{position:relative;margin:0;padding-left:2.4rem;max-width:none;counter-increment:step}
+.steps li::before{content:counter(step);position:absolute;left:0;top:.05rem;width:1.6rem;height:1.6rem;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:500 .75rem/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:50%}
+.steps.is-done li::before{content:"";background:var(--accent);border-color:var(--accent)}
+.steps.is-done li::after{content:"";position:absolute;left:.6rem;top:.4rem;width:.35rem;height:.65rem;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.steps h3{margin:0;font-size:1.05rem}
+.steps p{margin:.2rem 0 0;color:var(--muted)}
+.steps+.after{margin-top:1.5rem;color:var(--muted)}
+@media (max-width:40rem){.steps{grid-template-columns:minmax(0,1fr);gap:1.1rem}}
+
+/* ---------- Home: a project with an image takes the full row, image beside the text ---------- */
+@media (min-width:40.01rem){
+  .project-block.has-image{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem;grid-auto-rows:auto;align-content:start}
+  .has-image>*{grid-column:2}
+  .has-image>.project-thumb{grid-column:1;grid-row:1 / span 6;margin-bottom:0;align-self:start}
+  .has-image>a:last-child{justify-self:start}
+}
+
+/* ---------- 3D view: full screen ---------- */
+.model-full{position:absolute;z-index:2;top:.6rem;left:.6rem;min-height:2.25rem;padding:.25rem .65rem;font:400 .8rem/1 var(--mono);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.model-full:hover,.model-full:focus-visible{border-color:var(--accent);color:var(--accent-soft)}
+.model:not(.model-ready) .model-full,.model-failed .model-full{display:none}
+html.model-is-full{overflow:hidden}
+.model.is-full{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;width:auto;height:auto;max-width:none;margin:0;padding:.75rem;box-sizing:border-box;overflow-y:auto;background:var(--bg)}
+.model.is-full .model-stage{flex:1 1 auto;min-height:11rem;width:100%;max-height:none;aspect-ratio:auto;box-sizing:border-box}
+.model.is-full .model-stage canvas{position:absolute;inset:0}
+.model.is-full .model-controls,.model.is-full .model-motion{flex:none}
+.model.is-full .model-legend,.model.is-full figcaption{display:none}
+/* the menus open upwards, since the buttons are at the bottom of the screen */
+.model.is-full .model-cover-menu,.model.is-full .model-view-menu{top:auto;bottom:calc(100% + .35rem)}
+@media (max-width:40rem){.model.is-full .model-motion{grid-template-columns:repeat(3,minmax(0,1fr))}.model.is-full .model-motion>*{grid-column:auto}.model.is-full .model-motion-range{grid-column:1 / -1}}

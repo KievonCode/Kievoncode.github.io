@@ -135,6 +135,8 @@
         named ? h("div", { class: "model-zoom" },
           h("button", { type: "button", "data-zoom": "in", "aria-label": "Zoom in" }, "+"),
           h("button", { type: "button", "data-zoom": "out", "aria-label": "Zoom out" }, "−")) : "",
+        // fills the screen with the 3D view and its controls (every viewer has it)
+        h("button", { type: "button", class: "model-full" }, "Full screen"),
         h("p", { class: "model-hint", "aria-hidden": "true" }, named ? "Drag to rotate · tap a part to name it" : "Drag to rotate")),
       h("div", { class: "model-controls" },
         named ? h("button", { type: "button", class: "model-play", "aria-pressed": "false" }, "Play") : "",
@@ -170,27 +172,17 @@
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
       m.caption ? h("figcaption", {}, m.caption, m.note ? h("span", { class: "model-fineprint" }, m.note) : "") : "");
   };
-  // Status chip: Done, In progress or Planned
-  const chip = (status) => h("span", { class: "chip is-" + String(status).toLowerCase().replace(/\W+/g, "-") }, status);
   // Facts as a two-column list: [["Size", "40 to 50 cm long"], ...]
   const facts = (rows) => h("dl", { class: "skills facts" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
-  // Progress lists, each with a status: [{status:"Done", title:"...", items:[...]}, ...]
-  const progress = (groups) => h("div", { class: "progress" }, groups.map((g) => h("div", { class: "progress-group" },
-    h("h3", {}, chip(g.status), g.title ? " " + g.title : ""), list(g.items))));
-  // Roadmap: [{title, status, text}, ...]
-  const roadmap = (items) => h("ol", { class: "roadmap" }, items.map((x) => h("li", { class: "is-" + x.status.toLowerCase().replace(/\W+/g, "-") },
-    h("div", { class: "roadmap-head" }, h("h3", {}, x.title), chip(x.status)), x.text ? h("p", {}, x.text) : "")));
-  // Build log, newest first: [{date, title, items:[...]}, ...]
-  const buildLog = (entries) => h("ol", { class: "log" }, entries.map((x) => h("li", {},
-    h("p", { class: "meta" }, x.date), h("h3", {}, x.title), x.text ? h("p", {}, x.text) : "", x.items ? list(x.items) : "")));
+  // Steps: a short title and one line each. done:true shows check marks, otherwise the steps are numbered
+  const steps = (items, done) => h(done ? "ul" : "ol", { class: "steps" + (done ? " is-done" : "") },
+    items.map(([title, text]) => h("li", {}, h("h3", {}, title), h("p", {}, text))));
   const projectBody = (p) => h("div", { class: "project-sections" }, p.sections.map((s, i) => {
     const ph = sectionPhotos(p, s, i);
     return h("section", { id: s.id }, h("h2", {}, s.heading),
       ...(s.text || []).map((t) => h("p", {}, t)), s.bullets ? list(s.bullets) : "",
       s.facts ? facts(s.facts) : "",
-      s.progress ? progress(s.progress) : "",
-      s.roadmap ? roadmap(s.roadmap) : "",
-      s.log ? buildLog(s.log) : "",
+      s.steps ? steps(s.steps, s.done) : "",
       s.model ? model(s.model) : "",
       ...(s.textAfter || []).map((t) => h("p", { class: "after" }, t)), // text between the 3D view and the photos
       ph.length ? photos(ph) : "");
@@ -339,7 +331,7 @@
       // and the intro follows it, so the view is in sight as the page opens
       p.model
         ? [h("div", { class: "page-head has-model" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p)),
-          model(p.model, true), h("p", { class: "lead lead-after-model" }, p.summary)]
+          model(p.model, true)]
         : [h("div", { class: "page-head" }, h("h1", {}, p.title), h("p", { class: "meta" }, p.meta), status(p), stack(p), h("p", { class: "lead" }, p.summary)),
           cover(p)],
       projectBody(p),

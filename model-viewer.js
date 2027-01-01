@@ -1146,6 +1146,34 @@
       if (viewBtns.length) { setView("normal"); aim = null; yaw = home.yaw; pitch = home.pitch; spin = canSpin; }
     });
 
+    /* ----- Full screen: the 3D view and its controls fill the screen ----- */
+    // Uses the browser's own full screen where there is one. Where there isn't (iPhones), the view
+    // fills the page instead. The button, or Escape, goes back.
+    var fullBtn = fig.querySelector(".model-full"), nativeFull = false, fullFrom = 0;
+    if (fullBtn) {
+      var setFull = function (on) {
+        if (on) fullFrom = window.scrollY;
+        fig.classList.toggle("is-full", on);
+        document.documentElement.classList.toggle("model-is-full", on);
+        fullBtn.textContent = on ? "Exit full screen" : "Full screen";
+        if (!on) { nativeFull = false; window.scrollTo({ top: fullFrom, behavior: "instant" }); } // back to the same place on the page
+        request();
+      };
+      fullBtn.addEventListener("click", function () {
+        var on = !fig.classList.contains("is-full");
+        if (!on && document.fullscreenElement === fig) { document.exitFullscreen(); return; }
+        setFull(on);
+        if (on && fig.requestFullscreen) fig.requestFullscreen().catch(function () {}); // refused: it still fills the page
+      });
+      document.addEventListener("fullscreenchange", function () {
+        if (document.fullscreenElement === fig) nativeFull = true;
+        else if (nativeFull) setFull(false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && fig.classList.contains("is-full") && !document.fullscreenElement && !fig.querySelector("details[open]")) setFull(false);
+      }, true); // before the menus' own Escape closes them, so Escape closes an open menu first
+    }
+
     // only draw while the viewer is on screen
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) request(); }).observe(canvas);
