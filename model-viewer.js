@@ -19,7 +19,10 @@
    the centre the converter subtracted ("center" in the model file). With lift and steer at 0
    every part is drawn with its offset alone, exactly as without the module. rear-motion.js does the
    same for the rear suspension (solveRear), and lists the drivetrain parts that turn with the wheels.
-   Drag to turn, pinch or the + and - buttons to zoom, hover or tap a part to name it. */
+   Drag to turn, pinch or the + and - buttons to zoom, hover or tap a part to name it.
+   Realistic graphics (data-graphics="realistic"): car-graphics.js draws the car with materials and
+   shadows on a night circuit (data-track: models/circuit/track.json), with the Camera menu's
+   cameras and an automatic lens; without WebGL2 the CAD look stays. */
 (function () {
   // colours (linear-ish RGB 0..1): the site's purple for printed parts, metal gray for bought
   // hardware, dark rubber for the tire; the older weapon mount keeps its colours by kind
@@ -137,16 +140,24 @@
 
   function setup(fig) {
     var canvas = fig.querySelector("canvas");
-    var gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: false });
+    // realistic graphics (data-graphics="realistic", car-graphics.js) need WebGL2; they do their own
+    // antialiasing, so the canvas itself has none. Without WebGL2 the view keeps its CAD look.
+    var wantGfx = fig.dataset.graphics === "realistic", gl = null;
+    if (wantGfx) gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: false });
+    if (!gl) { wantGfx = false; gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: false }); }
     if (!gl) return fail(fig, "This 3D view needs WebGL, which this browser has turned off.");
-    var uint32 = gl.getExtension("OES_element_index_uint");
+    var gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
+    var uint32 = gl2 || gl.getExtension("OES_element_index_uint");
     var shade, flat;
     try { shade = program(gl, VS, FS); flat = program(gl, LVS, LFS); } catch (e) { return fail(fig, "The 3D view could not start."); }
 
     // the suspension and steering module loads alongside the model; if it can't, the view still works without it
     var motion = fig.dataset.motion ? import(new URL(fig.dataset.motion, document.baseURI).href).catch(function (e) {
       console.warn("3D view: the suspension and steering module could not be loaded.", e); return null; }) : null;
-    Promise.all([getJSON(fig.dataset.src), fig.dataset.moves ? getJSON(fig.dataset.moves) : null, motion]).then(function (r) {
+    var graphics = wantGfx ? import(new URL("car-graphics.js", document.baseURI).href).catch(function (e) {
+      console.warn("3D view: the realistic graphics could not be loaded; showing the CAD look.", e); return null; }) : null;
+    Promise.all([getJSON(fig.dataset.src), fig.dataset.moves ? getJSON(fig.dataset.moves) : null, motion, graphics,
+      wantGfx && fig.dataset.track ? getJSON(fig.dataset.track).catch(function (e) { console.warn("3D view: the circuit could not be loaded.", e); return null; }) : null]).then(function (r) {
       var m = r[0], list = expand(r[1]), byKey = {};
       (list || []).forEach(function (e) { byKey[e.part + "#" + e.copy] = e; });
       var used = {};
@@ -154,9 +165,10 @@
         var pos = b64(q.pos, Int16Array), nrm = b64(q.nrm, Int8Array), edge = b64(q.edge, Int16Array);
         if (q.idx32 && !uint32) return null;
         var idx = b64(q.idx, q.idx32 ? Uint32Array : Uint16Array);
-        var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-        for (var i = 0; i < pos.length; i += 3) for (var k = 0; k < 3; k++) {
-          var v = pos[i + k] * 0.01; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v;
+        var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], peak = null;
+        for (var i = 0; i < pos.length; i += 3) {
+          for (var k = 0; k < 3; k++) { var v = pos[i + k] * 0.01; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+          if (!peak || pos[i + 1] * 0.01 > peak[1]) peak = [pos[i] * 0.01, pos[i + 1] * 0.01, pos[i + 2] * 0.01]; // its highest point
         }
         var buf = function (target, data) { var b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
         var info;
@@ -177,7 +189,12 @@
           info = { kind: q.kind, name: q.name, type: "", steps: (q.moves || []).map(function (mv) {
             return { move: [0, 0, mv[0]], from: mv[1], to: mv[2] }; }) };
         }
-        info.lo = lo; info.hi = hi;
+        info.lo = lo; info.hi = hi; info.peak = peak;
+        // its lowest points (within 3 mm of its bottom), to find where the body first touches the ground
+        var low = [];
+        for (i = 0; i < pos.length; i += 3) if (pos[i + 1] * 0.01 < lo[1] + 3) low.push([pos[i] * 0.01, pos[i + 1] * 0.01, pos[i + 2] * 0.01]);
+        var every = Math.ceil(low.length / 300);
+        info.low = low.filter(function (q, k) { return k % every === 0; });
         // wheel parts (data-wheels) spin while driving; the tire's shape gives its axle: the direction
         // its vertices spread least along (the tire is a short, wide ring), through its box centre
         if (fig.dataset.wheels && fig.dataset.wheels.split("|").indexOf(info.name) >= 0) {
@@ -202,11 +219,83 @@
       (list || []).forEach(function (e) {
         if (!used[e.part + "#" + e.copy]) console.warn("3D view: " + fig.dataset.moves + " lists \"" + e.part + "\" copy " + e.copy + ", but the model has no such part.");
       });
-      start(fig, canvas, gl, shade, flat, parts, m.up === "y" ? "y" : "z", r[2], m.center || [0, 0, 0]);
+      start(fig, canvas, gl, shade, flat, parts, m.up === "y" ? "y" : "z", r[2], m.center || [0, 0, 0], r[3], r[4]);
     }).catch(function (e) { console.warn(e); fail(fig, "The 3D model could not be loaded."); });
   }
 
-  function start(fig, canvas, gl, shade, flat, parts, upAxis, linkage, center) {
+
+  /* ---------- sound: made here with Web Audio (no files) ----------
+     the brushless motor (its tone, pitched from the motor's speed), the wing servos (a quiet
+     buzz while a wing moves) and the tires (a squeal at the grip limit in hard corners, and when a wheel locks
+     under braking). It starts on the first tap or key in the viewer, as browsers ask. */
+  function makeSound() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    var ctx = null, motor, servo, skid, master, muted = false;
+    var osc = function (type, f) { var o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
+    var gain = function (v) { var g = ctx.createGain(); g.gain.value = v; return g; };
+    var filt = function (type, f, q) { var b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    function build() {
+      ctx = new AC();
+      var out = gain(0.7); master = out; var comp = ctx.createDynamicsCompressor(); out.connect(comp); comp.connect(ctx.destination);
+      var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var noise = function () { var n = ctx.createBufferSource(); n.buffer = nb; n.loop = true; n.start(); return n; };
+      // motor: just the brushless motor's own tone, at its electrical frequency (2 pole pairs), rich in harmonics,
+      // with a slight waver, through a low-pass that opens with speed and throttle
+      var mg = gain(0), lp = filt("lowpass", 2600, 0.7), hp = filt("highpass", 70, 0.7);
+      var re = new Float32Array(10), im = new Float32Array([0, 1, 0.55, 0.42, 0.3, 0.24, 0.18, 0.13, 0.1, 0.07]);
+      var tone = ctx.createOscillator(); tone.setPeriodicWave(ctx.createPeriodicWave(re, im)); tone.frequency.value = 80; tone.start();
+      var wav = osc("sine", 9), wavG = gain(0); wav.connect(wavG); wavG.connect(tone.frequency); // the waver (a few Hz of it)
+      var toneG = gain(0.5);
+      tone.connect(toneG); toneG.connect(lp); lp.connect(hp); hp.connect(mg); mg.connect(out);
+      motor = { g: mg, lp: lp, tone: tone, wavG: wavG, toneG: toneG };
+      // tires: noise through a narrow band and a wavering tone, the squeal of rubber at its limit
+      var sg = gain(0), bp = filt("bandpass", 1700, 7), sq = osc("triangle", 1050), sqg = gain(0.18);
+      var lfo = osc("sine", 6.5), lfog = gain(45); lfo.connect(lfog); lfog.connect(sq.frequency); lfog.connect(bp.frequency);
+      noise().connect(bp); bp.connect(sg); sq.connect(sqg); sqg.connect(sg); sg.connect(out);
+      skid = { g: sg };
+      // servos: one voice each (left wing, right wing, flap, steering), each a small motor's buzz and its gears'
+      // grind through a band-pass, pitched a little apart so you can tell them apart; they add up, so more
+      // servos moving at once is louder. A short click of the gears when one starts moving.
+      servo = [[300, 3800], [335, 4100], [270, 3500], [220, 3000]].map(function (pf) {
+        var o = osc("square", pf[0]), bp = filt("bandpass", pf[1], 2.5), ng = gain(0.35), g = gain(0);
+        o.connect(bp); noise().connect(ng); ng.connect(bp); bp.connect(g); g.connect(out);
+        var ck = filt("highpass", 2500, 0.7), cg = gain(0); noise().connect(ck); ck.connect(cg); cg.connect(out);
+        return { o: o, g: g, cg: cg, base: pf[0], was: 0 };
+      });
+    }
+    return {
+      wake: function () { if (muted) return; if (!ctx) build(); if (ctx.state === "suspended") ctx.resume(); },
+      pause: function () { if (ctx && ctx.state === "running") ctx.suspend(); },
+      mute: function (m) { muted = m; if (m) this.pause(); else this.wake(); },
+      get muted() { return muted; },
+      // s: drive (on/off), v (speed, 0..1 of the fastest), thr (throttle -1 braking .. 1 full power), servos [4] 0..1, skid 0..1
+      update: function (s) {
+        if (!ctx || muted) return;
+        var busy = s.drive || (s.servos || []).some(function (r) { return r > 0.01; });
+        if (ctx.state === "suspended") { if (busy && !document.hidden) ctx.resume(); return; }
+        // the motor's speed: about 19,000 rpm at the car's top speed (a 1:10 car geared about 8:1), never quite stopped
+        var t = ctx.currentTime, th = Math.max(0, s.thr), k = 0.04;
+        master.gain.setTargetAtTime(0.7 * (s.near === undefined ? 1 : s.near), t, 0.1); // quieter far from the camera
+        var fm = 35 + s.v * 285, fe = fm * 2, M = motor;                        // turns a second; electrical (2 pole pairs)
+        M.tone.frequency.setTargetAtTime(fe, t, th > 0 ? k : 0.12); M.wavG.gain.setTargetAtTime(fe * 0.006, t, k);
+        M.toneG.gain.setTargetAtTime(0.45 + 0.55 * th, t, 0.05);              // the motor sings under load, quieter coasting
+        M.lp.frequency.setTargetAtTime(1800 + s.v * 1800 + th * 800, t, 0.05);
+        M.g.gain.setTargetAtTime(s.drive ? (0.05 + 0.06 * s.v) * (0.6 + 0.4 * th) : 0, t, s.drive ? 0.08 : 0.3);
+        skid.g.gain.setTargetAtTime(s.drive ? 0.11 * s.skid : 0, t, 0.05);
+        (s.servos || []).forEach(function (r, i) {
+          var V = servo[i]; if (!V) return;
+          if (r > 0.08 && V.was <= 0.08) { V.cg.gain.setValueAtTime(0.004, t); V.cg.gain.setTargetAtTime(0, t + 0.004, 0.008); } // starts: a click
+          V.was = r;
+          V.g.gain.setTargetAtTime((i === 3 ? (s.drive ? 0.018 : 0.009) : 0.007) * r, t, r > 0.02 ? 0.012 : 0.02); // quick on, quick off (the steering louder over the motor)
+          V.o.frequency.setTargetAtTime(V.base * (0.9 + 0.5 * r), t, 0.02);
+        });
+      }
+    };
+  }
+
+  function start(fig, canvas, gl, shade, flat, parts, upAxis, linkage, center, gfxMod, trackData) {
     var slider = fig.querySelector("input[type=range]"), stage = fig.querySelector(".model-stage");
     var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var UP = upAxis === "y" ? [0, 1, 0] : [0, 0, 1];
@@ -246,7 +335,7 @@
     var LIM = linkage && linkage.LIMITS ? linkage.LIMITS : { lift: 6, steer: 6 };
     var motionVals = {
       lift: { on: false, v: 0, phase: 0, period: 2500, offFrom: 0, offAt: 0 },   // wheels up and down, 2.5 s loop
-      steer: { on: false, v: 0, phase: 0, period: 4000, offFrom: 0, offAt: 0 },  // full left to full right, 4 s loop
+      steer: { on: false, v: 0, phase: 0, period: 2400, offFrom: 0, offAt: 0 },  // full left to full right, 2.4 s loop
       roll: { on: false, v: 0, offFrom: 0, offAt: 0 },  // Drive only: the left wheel this much higher, the right this much lower
       pitch: { on: false, v: 0, offFrom: 0, offAt: 0 }, // Drive only: the rear wheels this much higher than the front ones
       wingL: { on: false, v: 0, offFrom: 0, offAt: 0 }, // left front fins, right front fins and rear flap: how far
@@ -275,35 +364,23 @@
       });
     };
     var solved = null, solvedKey = "0:0", lastNow = 0;
-    /* ----- Drive: a lap of a made-up track, worked out like a simple lap-time simulation ----- */
-    // 1. A fixed track centre line: straights, and corners that ease in and out of their radius.
-    // 2. A racing line across it: outside at turn-in, the inside at a slightly late apex, outside
-    //    again on the exit, joined by smooth curves so the steering never jumps.
-    // 3. A speed plan: corner speed from the grip (v = sqrt(grip / curvature)), braking before
-    //    corners and accelerating out of them, with less drive available while cornering hard.
-    // 4. While driving: the steering follows the curve of the path (wheelbase 300 mm), and the front
-    //    suspension follows the forces through a spring and damper: it dives under braking, lifts a
-    //    little under acceleration and rolls in corners, plus a fine surface ripple and kerb rumble.
-    // Speeds are slowed down so the movement is easy to follow. Distances are mm, times seconds.
+    /* ----- Drive: a lap of the circuit (or of a made-up track), worked out like a lap-time simulation ----- */
+    // 1. The track: with the realistic graphics, the night circuit's centre line from track.json (made by
+    //    _cad/make_track.py, with its racing line already solved: out-in-out with a late apex, inside the track
+    //    less a margin for the car's width). Without it, a made-up track of straights and corners, with its
+    //    racing line worked out here (the minimum curvature line).
+    // 2. A speed plan like a lap-time simulation of a Formula 1 car at 1:10 scale (1 m/s real is 100 mm/s
+    //    here): corner speed from the grip, which grows with speed (downforce), braking before corners, and
+    //    acceleration out of them that fades with speed (engine power and drag) and with how hard the car is
+    //    still cornering. On the circuit the plan is then scaled so one lap takes the circuit's lapTime (from
+    //    track.json): speeds by k and accelerations by k squared keep its shape.
+    // 3. While driving: the steering follows the curve of the path (wheelbase 300 mm), and the suspension
+    //    follows the forces through a spring and damper: it dives under braking, squats under acceleration and
+    //    rolls in corners, plus gentle rises and dips in the road surface.
+    // Distances are mm, times seconds.
+    var LAP_S = trackData && trackData.lapTime ? trackData.lapTime : 87;
     var RACE = (function () {
-      var DS = 20, HALF = 330, LINE = 195, WB = 300, VMAX = 1150, GRIP = 430, BRAKE = 700, ACCEL = 330;
-      // [straight, length] or [corner, curvature (+ right), ease-in/out length, arc length]. The tightest
-      // corner (the hairpin) is sized so the car just reaches full lock on its racing line.
-      var plan = [["S", 2400], ["C", 1 / 790, 450, 1250], ["S", 900], ["C", -1 / 1100, 350, 500], ["C", 1 / 950, 350, 450],
-        ["C", -1 / 1200, 350, 400], ["S", 3200], ["C", 1 / 1000, 450, 700], ["C", -1 / 950, 450, 650], ["S", 1300],
-        ["C", -1 / 1300, 550, 2000], ["S", 1000], ["C", 1 / 1800, 450, 1200], ["S", 1500], ["C", -1 / 850, 300, 250],
-        ["C", 1 / 850, 300, 250], ["S", 1200]];
-      var kc = [], corners = [];
-      plan.forEach(function (seg) { // curvature every DS mm (+ turns right)
-        if (seg[0] === "S") { for (var i = 0; i < seg[1] / DS; i++) kc.push(0); return; }
-        var k = seg[1], tr = seg[2] / DS, arc = seg[3] / DS, a = kc.length * DS;
-        for (i = 0; i < tr; i++) kc.push(k * (i + 0.5) / tr);
-        for (i = 0; i < arc; i++) kc.push(k);
-        for (i = 0; i < tr; i++) kc.push(k * (1 - (i + 0.5) / tr));
-        corners.push({ a: a, b: kc.length * DS, side: k > 0 ? 1 : -1, turn: Math.abs(k) * (seg[3] + seg[2]) });
-      });
-      while (kc.length % (2400 / DS)) kc.push(0); // a whole number of the track's 2400 mm patterns
-      var N = kc.length, L = N * DS;
+      var WB = 300, TD = trackData && trackData.cx && trackData.cx.length ? trackData : null;
       var boxSmooth = function (arr, r, passes) { // a few passes of a running average (wraps round the lap)
         var m = arr.length;
         for (var p = 0; p < passes; p++) {
@@ -313,49 +390,104 @@
         }
         return arr;
       };
-      kc = boxSmooth(kc, 5, 3); // round off where each corner's radius starts and stops changing
-      // Racing line: the "minimum curvature" line that lap-time tools start from. Inside the room
-      // the driver allows themself (left of the centre line is +), find the path that bends as little
-      // as possible. It turns in from the outside, clips the inside and runs out wide, and between
-      // corners it is a dead straight line, so there is no steering on the straights and one smooth
-      // build-up and release of steering per corner. How much of the width is used changes from
-      // corner to corner: [turn-in, apex, exit] distance from the edge, so some apexes clip the kerb
-      // and some stay off it.
-      var MARGIN = [[40, 10, 0], [70, 45, 15], [25, 0, 10], [55, 30, 0], [35, 60, 20], [60, 20, 5], [45, 35, 0], [30, 15, 25]];
-      var solveLine = function (H, start) { // projected Gauss-Seidel on points H mm apart
-        var M = L / H, f = H / DS, hi = new Float64Array(M), lo = new Float64Array(M), kh = new Float64Array(M), x = new Float64Array(M);
-        for (var i = 0; i < M; i++) {
-          hi[i] = LINE; lo[i] = -LINE;
-          for (var j = 0; j < f; j++) kh[i] += kc[(i * f + j - Math.floor(f / 2) + N) % N] / f;
-          if (start) { var q = i * start.length / M, i0 = Math.floor(q), t = q - i0; x[i] = start[i0] * (1 - t) + start[(i0 + 1) % start.length] * t; }
-        }
-        corners.forEach(function (c, ci) {
-          var m = MARGIN[ci % MARGIN.length], mid = (c.a + c.b) / 2, reach = 0.6 * (c.b - c.a) + 300;
-          for (var sx = Math.ceil((c.a - reach) / H) * H; sx < c.b + reach; sx += H) {
-            var k = ((sx / H) % M + M) % M, inside = sx > c.a && sx < c.b, out = LINE - (sx < mid ? m[0] : m[2]);
-            if (c.side > 0) { hi[k] = Math.min(hi[k], out); if (inside) lo[k] = Math.max(lo[k], m[1] - LINE); }
-            else { lo[k] = Math.max(lo[k], -out); if (inside) hi[k] = Math.min(hi[k], LINE - m[1]); }
+      var fromTrack = function (D) {
+        var N = D.cx.length, DS = D.DS, kc = Float64Array.from(D.kc), corners = [], inC = false, a0 = 0;
+        // the corners, for the trackside cameras: each stretch that bends tighter than a 150 m radius (real size)
+        for (var i = 0; i <= N; i++) {
+          var on = i < N && Math.abs(kc[i]) > 1 / 15000;
+          if (on && !inC) { inC = true; a0 = i; }
+          if (!on && inC) {
+            inC = false;
+            if ((i - a0) * DS < 1500) continue;
+            var apex = a0, sum = 0;
+            for (var j = a0; j < i; j++) { sum += kc[j]; if (Math.abs(kc[j]) > Math.abs(kc[apex])) apex = j; }
+            corners.push({ a: a0 * DS, b: i * DS, apex: apex * DS, side: sum > 0 ? 1 : -1 });
           }
-        });
-        // blend the margins in and out gradually: a step in the room allowed would put a kink in the line
-        var r = Math.max(1, Math.round(250 / H));
-        hi = boxSmooth(hi, r, 3); lo = boxSmooth(lo, r, 3);
-        // path curvature (+ right) is about kc - n''; minimise its sum of squares, one point at a time
-        var c = function (k) { k = (k + M) % M; return kh[k] - (x[(k + 1) % M] - 2 * x[k] + x[(k - 1 + M) % M]) / (H * H); };
-        for (var sweep = 0; sweep < 2500; sweep++) for (i = 0; i < M; i++) {
-          var d = (c(i - 1) + c(i + 1) - 2 * c(i)) * H * H / 6;
-          x[i] = Math.max(lo[i], Math.min(hi[i], x[i] + 1.7 * d));
         }
-        return x;
+        return { DS: DS, N: N, kc: kc, cx: D.cx, cz: D.cz, th: D.th, turn: D.turn, n: Float64Array.from(D.n), y: D.ry || D.cy,
+          bank: D.bank || null, hl: D.hl, hr: D.hr, HALF: 700, corners: corners };
       };
-      var coarse = solveLine(100, solveLine(200, solveLine(400, null))), MC = coarse.length;
-      var n = new Float64Array(N), kp = new Float64Array(N), phi = new Float64Array(N), step = new Float64Array(N);
-      for (var i = 0; i < N; i++) { // Catmull-Rom between the 100 mm points
-        var q = i * MC / N, i0 = Math.floor(q), t = q - i0, p0 = coarse[(i0 - 1 + MC) % MC], p1 = coarse[i0 % MC], p2 = coarse[(i0 + 1) % MC], p3 = coarse[(i0 + 2) % MC];
-        n[i] = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-      }
-      n = boxSmooth(n, 12, 3); // round it off (about 500 mm); a straight diagonal stays exactly straight
+      var madeUp = function () {
+        var DS = 20, LINE = 195;
+        // [straight, length] or [corner, curvature (+ right), ease-in/out length, arc length]. The tightest
+        // corner (the hairpin) is sized so the car just reaches full lock on its racing line. The circuit
+        // closes: the corners add up to one full turn and it ends where it starts (the arcs of the hairpin,
+        // turn 5 and the long sweeper, and the straight before the last chicane, were solved for that).
+        var plan = [["S", 2400], ["C", 1 / 790, 450, 1880], ["S", 900], ["C", -1 / 1100, 350, 500], ["C", 1 / 950, 350, 450],
+          ["C", -1 / 1200, 350, 400], ["S", 3200], ["C", 1 / 1000, 450, 1460], ["C", -1 / 950, 450, 650], ["S", 1300],
+          ["C", 1 / 1300, 550, 2340], ["S", 1000], ["C", 1 / 1800, 450, 1200], ["S", 2100], ["C", -1 / 850, 300, 250],
+          ["C", 1 / 850, 300, 250], ["S", 2960]];
+        var kc = [], corners = [];
+        plan.forEach(function (seg) { // curvature every DS mm (+ turns right)
+          if (seg[0] === "S") { for (var i = 0; i < seg[1] / DS; i++) kc.push(0); return; }
+          var k = seg[1], tr = seg[2] / DS, arc = seg[3] / DS, a = kc.length * DS;
+          for (i = 0; i < tr; i++) kc.push(k * (i + 0.5) / tr);
+          for (i = 0; i < arc; i++) kc.push(k);
+          for (i = 0; i < tr; i++) kc.push(k * (1 - (i + 0.5) / tr));
+          corners.push({ a: a, b: kc.length * DS, side: k > 0 ? 1 : -1, turn: Math.abs(k) * (seg[3] + seg[2]) });
+        });
+        while (kc.length % (2400 / DS)) kc.push(0); // a whole number of the track's 2400 mm patterns
+        var N = kc.length, L = N * DS;
+        kc = boxSmooth(kc, 5, 3); // round off where each corner's radius starts and stops changing
+        // the centre line on the ground ("world": X, Z in mm, heading th, + = turning right), for the full
+        // 3D track: the heading adds up the curvature; the last few mm of rounding error are spread round
+        // the lap so it closes exactly
+        var cx = new Float64Array(N), cz = new Float64Array(N), cth = new Float64Array(N), turn = 0;
+        for (var i = 0; i < N; i++) turn += kc[i] * DS;
+        var fix = (turn - 2 * Math.PI) / N, th = 0, x = 0, z = 0;
+        for (i = 0; i < N; i++) {
+          cth[i] = th; cx[i] = x; cz[i] = z;
+          var dth = kc[i] * DS - fix, tm = th + dth / 2;
+          x -= Math.cos(tm) * DS; z -= Math.sin(tm) * DS; th += dth;
+        }
+        for (i = 0; i < N; i++) { cx[i] -= x * i / N; cz[i] -= z * i / N; }
+        // Racing line: the "minimum curvature" line that lap-time tools start from. Inside the room
+        // the driver allows themself (left of the centre line is +), find the path that bends as little
+        // as possible. It turns in from the outside, clips the inside and runs out wide, and between
+        // corners it is a dead straight line, so there is no steering on the straights and one smooth
+        // build-up and release of steering per corner. How much of the width is used changes from
+        // corner to corner: [turn-in, apex, exit] distance from the edge, so some apexes clip the kerb
+        // and some stay off it.
+        var MARGIN = [[40, 10, 0], [70, 45, 15], [25, 0, 10], [55, 30, 0], [35, 60, 20], [60, 20, 5], [45, 35, 0], [30, 15, 25]];
+        var solveLine = function (H, start) { // projected Gauss-Seidel on points H mm apart
+          var M = L / H, f = H / DS, hi = new Float64Array(M), lo = new Float64Array(M), kh = new Float64Array(M), x = new Float64Array(M);
+          for (var i = 0; i < M; i++) {
+            hi[i] = LINE; lo[i] = -LINE;
+            for (var j = 0; j < f; j++) kh[i] += kc[(i * f + j - Math.floor(f / 2) + N) % N] / f;
+            if (start) { var q = i * start.length / M, i0 = Math.floor(q), t = q - i0; x[i] = start[i0] * (1 - t) + start[(i0 + 1) % start.length] * t; }
+          }
+          corners.forEach(function (c, ci) {
+            var m = MARGIN[ci % MARGIN.length], mid = (c.a + c.b) / 2, reach = 0.6 * (c.b - c.a) + 300;
+            for (var sx = Math.ceil((c.a - reach) / H) * H; sx < c.b + reach; sx += H) {
+              var k = ((sx / H) % M + M) % M, inside = sx > c.a && sx < c.b, out = LINE - (sx < mid ? m[0] : m[2]);
+              if (c.side > 0) { hi[k] = Math.min(hi[k], out); if (inside) lo[k] = Math.max(lo[k], m[1] - LINE); }
+              else { lo[k] = Math.max(lo[k], -out); if (inside) hi[k] = Math.min(hi[k], LINE - m[1]); }
+            }
+          });
+          // blend the margins in and out gradually: a step in the room allowed would put a kink in the line
+          var r = Math.max(1, Math.round(250 / H));
+          hi = boxSmooth(hi, r, 3); lo = boxSmooth(lo, r, 3);
+          // path curvature (+ right) is about kc - n''; minimise its sum of squares, one point at a time
+          var c = function (k) { k = (k + M) % M; return kh[k] - (x[(k + 1) % M] - 2 * x[k] + x[(k - 1 + M) % M]) / (H * H); };
+          for (var sweep = 0; sweep < 2500; sweep++) for (i = 0; i < M; i++) {
+            var d = (c(i - 1) + c(i + 1) - 2 * c(i)) * H * H / 6;
+            x[i] = Math.max(lo[i], Math.min(hi[i], x[i] + 1.7 * d));
+          }
+          return x;
+        };
+        var coarse = solveLine(100, solveLine(200, solveLine(400, null))), MC = coarse.length;
+        var n = new Float64Array(N);
+        for (i = 0; i < N; i++) { // Catmull-Rom between the 100 mm points
+          var q = i * MC / N, i0 = Math.floor(q), t = q - i0, p0 = coarse[(i0 - 1 + MC) % MC], p1 = coarse[i0 % MC], p2 = coarse[(i0 + 1) % MC], p3 = coarse[(i0 + 2) % MC];
+          n[i] = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+        }
+        n = boxSmooth(n, 12, 3); // round it off (about 500 mm); a straight diagonal stays exactly straight
+        return { DS: DS, N: N, kc: kc, cx: cx, cz: cz, th: cth, turn: 2 * Math.PI, n: n, y: null, bank: null, hl: null, hr: null, HALF: 330, corners: corners };
+      };
+      var T = TD ? fromTrack(TD) : madeUp();
+      var DS = T.DS, N = T.N, L = N * DS, kc = T.kc, n = T.n, cth = T.th, i, j;
       var at = function (i) { return (i + N) % N; };
+      var kp = new Float64Array(N), phi = new Float64Array(N), step = new Float64Array(N);
       // The path offset n from a centre line of curvature kc: it moves (1 + n kc) along and n' across
       // for each mm of centre line, so its heading against the centre line is atan2(n', 1 + n kc) and
       // its curvature (+ right) is (kc - d(heading)/ds) / (distance moved per mm).
@@ -369,65 +501,98 @@
         phi[i] = -rel[i];          // the car's heading against the centre line's (+ = right)
         step[i] = sp[i] * DS;      // path length to the next point
       }
-      // speed plan: grip limit in corners, then braking (backwards) and acceleration (forwards), twice round
-      var v = new Float64Array(N);
-      for (i = 0; i < N; i++) v[i] = Math.min(VMAX, Math.sqrt(GRIP / Math.max(1e-9, Math.abs(kp[i]))));
-      for (pass = 0; pass < 2; pass++) {
-        for (i = 0; i < N; i++) { // accelerate: less drive left while the tires are busy cornering
-          var j = at(i - 1), lat = v[j] * v[j] * Math.abs(kp[j]) / GRIP, acc = ACCEL * Math.sqrt(Math.max(0, 1 - lat * lat));
-          v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * acc * step[j]));
+      kp = boxSmooth(kp, Math.max(1, Math.round(200 / DS)), 3); // about 30 cm either side: no twitch from the finite differences
+      // the car (mm/s^2 at 1:10): grip 1.8 g plus downforce (about 5 g at 290 km/h), braking 2.5 g plus
+      // downforce, drive 1.3 g fading with speed, top speed 330 km/h. The made-up track keeps the slower
+      // show-car numbers.
+      var PH = TD ? { A0: 1760, A1: 4.9e-5, B0: 2500, B1: 5.5e-5, C0: 1300, VMAX: 9170 }
+        : { A0: 430 * 1.69, A1: 0, B0: 700 * 1.69, B1: 0, C0: 330 * 1.69, VMAX: 1150 * 1.3 };
+      var latMax = function (s) { return PH.A0 + PH.A1 * s * s; }, brakeMax = function (s) { return PH.B0 + PH.B1 * s * s; };
+      var accMax = function (s) { var r = s / PH.VMAX; return PH.C0 * Math.max(0.05, 1 - 0.85 * r * r); };
+      // speed plan: the grip limit in corners, then acceleration (forwards) and braking (backwards), twice round
+      var v = new Float64Array(N), lapTime = 0;
+      var plan = function () {
+        for (i = 0; i < N; i++) { var k = Math.abs(kp[i]); v[i] = k <= PH.A1 ? PH.VMAX : Math.min(PH.VMAX, Math.sqrt(PH.A0 / (k - PH.A1))); }
+        for (var pass = 0; pass < 2; pass++) {
+          for (i = 0; i < N; i++) { // less drive left while the tires are busy cornering
+            j = at(i - 1); var lat = v[j] * v[j] * Math.abs(kp[j]) / latMax(v[j]);
+            v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * accMax(v[j]) * Math.sqrt(Math.max(0, 1 - lat * lat)) * step[j]));
+          }
+          for (i = N - 1; i >= 0; i--) { j = at(i + 1); v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * brakeMax(v[j]) * step[i])); }
         }
-        for (i = N - 1; i >= 0; i--) { j = at(i + 1); v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * BRAKE * step[i])); }
-      }
+        lapTime = 0; for (i = 0; i < N; i++) lapTime += step[i] / v[i];
+      };
+      plan();
+      var planned = lapTime;
+      if (TD) { var kk = lapTime / LAP_S; PH.A0 *= kk * kk; PH.B0 *= kk * kk; PH.C0 *= kk * kk; PH.VMAX *= kk; plan(); }
+      // how hard the car brakes at each point (0 to 1), for the tire marks in the braking zones
+      var brake = new Float32Array(N);
+      for (i = 0; i < N; i++) { j = at(i + 1); var dec = (v[i] * v[i] - v[j] * v[j]) / (2 * step[i]); brake[i] = Math.max(0, Math.min(1, (dec / brakeMax(v[i]) - 0.6) / 0.35)); }
       // front wheel angle that makes the front axle follow the path exactly (kinematic bicycle:
       // sin(angle) = wheelbase x curvature of the front axle's path); about 30 degrees at full lock
       var delta = new Float64Array(N);
       for (i = 0; i < N; i++) delta[i] = Math.asin(Math.max(-Math.sin(0.52), Math.min(Math.sin(0.52), WB * kp[i])));
-      var lapTime = 0;
-      for (i = 0; i < N; i++) lapTime += step[i] / v[i];
       var lerp = function (arr, sc) { var x = ((sc % L) + L) % L / DS, i0 = Math.floor(x), f = x - i0; return arr[i0 % N] * (1 - f) + arr[(i0 + 1) % N] * f; };
-      return { DS: DS, HALF: HALF, L: L, WB: WB, GRIP: GRIP, BRAKE: BRAKE, ACCEL: ACCEL, lapTime: lapTime, kc: kc, n: n, kp: kp, v: v,
+      return { DS: DS, HALF: T.HALF, L: L, WB: WB, lapTime: lapTime, planned: planned, kc: kc, n: n, kp: kp, v: v, brake: brake,
+        cx: T.cx, cz: T.cz, th: cth, corners: T.corners, latMax: latMax, brakeMax: brakeMax, accMax: accMax, physics: PH,
+        // where the centre line is at sc: position on the ground, height (of the road under the racing line) and heading
+        pose: function (sc) {
+          var q = ((sc % L) + L) % L / DS, i0 = Math.floor(q) % N, f = q - Math.floor(q), i1 = (i0 + 1) % N, t1 = cth[i1] + (i1 === 0 ? T.turn : 0);
+          return { x: T.cx[i0] * (1 - f) + T.cx[i1] * f, z: T.cz[i0] * (1 - f) + T.cz[i1] * f, th: cth[i0] * (1 - f) + t1 * f, y: T.y ? T.y[i0] * (1 - f) + T.y[i1] * f : 0 };
+        },
+        height: function (sc) { return T.y ? lerp(T.y, sc) : 0; },
+        slope: function (sc) { return T.y ? (lerp(T.y, sc + 200) - lerp(T.y, sc - 200)) / 400 : 0; }, // + = uphill ahead
+        bankAt: function (sc) { return T.bank ? lerp(T.bank, sc) : 0; },                          // + = left side higher
+        halfAt: function (sc, side) { var h = side > 0 ? T.hl : T.hr; return h ? lerp(h, sc) : T.HALF; }, // room to the edge
         curv: function (sc) { return lerp(kc, sc); },
         at: function (sc) { return { n: lerp(n, sc), kp: lerp(kp, sc), phi: lerp(phi, sc), step: lerp(step, sc), v: lerp(v, sc), kc: lerp(kc, sc), delta: lerp(delta, sc) }; } };
     })();
     var clampTo = function (x, m) { return Math.max(-m, Math.min(m, x)); };
-    var drive = { on: false, startAt: 0, from: { lift: 0, steer: 0, roll: 0, pitch: 0 }, sc: 600, v: 0, ax: 0,
+    // the car waits in pole position on the starting grid (track.json's first grid slot), or just past the line
+    var drive = { on: false, startAt: 0, from: { lift: 0, steer: 0, roll: 0, pitch: 0 }, sc: trackData && trackData.grid ? trackData.grid[0][0] : 600, v: 0, ax: 0,
       lift: 0, liftV: 0, rear: 0, rearV: 0, roll: 0, rollV: 0, steer: 0 };
     var driveStep = function (dt) { // one small step of the car along the lap (dt in seconds)
       var R = RACE, here = R.at(drive.sc), v0 = drive.v;
-      var lat = v0 * v0 * Math.abs(here.kp) / R.GRIP, acc = R.ACCEL * Math.sqrt(Math.max(0, 1 - lat * lat));
+      var lat = v0 * v0 * Math.abs(here.kp) / R.latMax(v0), acc = R.accMax(v0) * Math.sqrt(Math.max(0, 1 - lat * lat));
       drive.v = drive.v < here.v ? Math.min(here.v, drive.v + acc * dt) : here.v;
       drive.ax += ((drive.v - v0) / dt - drive.ax) * Math.min(1, dt / 0.08);
       drive.sc = (drive.sc + drive.v * dt * R.DS / here.step) % R.L;
       var ay = drive.v * drive.v * here.kp;
       // steering: exactly the wheel angle that follows the path, no lag, so the tires never look like they slide
-      drive.steer = clampTo(here.delta / 0.52 * LIM.steer, LIM.steer);
+      var steerT = clampTo(here.delta / 0.52 * LIM.steer, LIM.steer);
+      drive.steer += (steerT - drive.steer) * Math.min(1, dt / 0.05); // a hand on the wheel: smooth, a few hundredths of a second behind
       // the body on its springs: nose down braking, up accelerating, rolling to the outside in corners
-      var w = 2 * Math.PI * 2.4, z = 0.75;
-      var liftT = Math.max(-1.4, Math.min(3, -drive.ax / R.BRAKE * 3)), rollT = clampTo(ay / R.GRIP * 2.8, 3.2);
+      // (targets in mm of wheel travel: up to 4.5 mm of dive under full braking, 4.5 mm of roll at the grip limit)
+      var w = 2 * Math.PI * 1.8, z = 0.6;
+      var liftT = Math.max(-2.5, Math.min(4.5, -drive.ax / R.brakeMax(drive.v) * 4.5)), rollT = clampTo(ay / R.latMax(drive.v) * 4.5, 4.8);
       drive.liftV += (w * w * (liftT - drive.lift) - 2 * z * w * drive.liftV) * dt; drive.lift += drive.liftV * dt;
       // the rear does the opposite: it rises under braking and squats under acceleration
-      var rearT = Math.max(-2.4, Math.min(1.8, drive.ax / R.BRAKE * 3));
+      var rearT = Math.max(-3.5, Math.min(3, drive.ax / R.brakeMax(drive.v) * 4));
       drive.rearV += (w * w * (rearT - drive.rear) - 2 * z * w * drive.rearV) * dt; drive.rear += drive.rearV * dt;
       drive.rollV += (w * w * (rollT - drive.roll) - 2 * z * w * drive.rollV) * dt; drive.roll += drive.rollV * dt;
       wheelSpin.angle = (wheelSpin.angle + drive.v * dt / 32) % (182 * Math.PI); // 32 mm tire radius: rolls, never slides (91 turns: the gears are back at their start too)
     };
-    var driveBumps = function () { // the surface under each front wheel: a fine ripple, and kerb rumble
-      var sc = drive.sc, here = RACE.at(sc), half = track ? track.track : 96.6, kerb = Math.abs(here.kc) > 1 / 1700;
-      var wheel = function (side, ph) {
-        var b = 0.1 * Math.sin(sc * 0.019 + ph) + 0.05 * Math.sin(sc * 0.047 + 1.7 * ph);
-        if (kerb && Math.abs(here.n + side * half) > RACE.HALF - 60) b += 0.35 * Math.abs(Math.sin(Math.PI * sc / 40));
-        return b;
-      };
-      var l = wheel(1, 0), r = wheel(-1, 2.1);
+    // the road under each wheel: gentle rises and dips (a few metres long, real size), never a fast shake
+    var roadAt = function (sc, ph) { return 0.5 * Math.sin(sc * 0.0021 + ph) + 0.25 * Math.sin(sc * 0.0047 + 1.9 * ph); };
+    var driveBumps = function () {
+      var l = roadAt(drive.sc, 0), r = roadAt(drive.sc, 2.1);
       return { lift: (l + r) / 2, roll: (l - r) / 2 };
     };
-    var rearBump = function () { // the same fine ripple, reaching the rear wheels one wheelbase later
-      var sc = drive.sc - RACE.WB;
-      return 0.1 * Math.sin(sc * 0.019 + 1) + 0.05 * Math.sin(sc * 0.047 + 1.7);
+    var rearBump = function () { return roadAt(drive.sc - RACE.WB, 1); }; // the same road, one wheelbase later
+    // The most the wheels can rise (mm) before the lowest point of the body touches the ground, for a given
+    // pitch and roll: in the car's frame the ground is at track.y + lift + fore (x - track.x) + side z (the
+    // same tilt carPose and drawTrack give it). Suspension, Drive and the lift slider stop there.
+    var bodyLow = [];
+    parts.forEach(function (p) { if (!p.motion && !p.wheel && p.kind !== "tire" && p.low) p.low.forEach(function (q) { bodyLow.push(q); }); });
+    var liftMax = function (pi, ro) {
+      if (!track || !bodyLow.length) return Infinity;
+      var rear = axles["rear-left"], fore = rear ? pi / (rear.at[0] - axles.left.at[0]) : 0, side = ro / track.track, best = Infinity;
+      bodyLow.forEach(function (q) { best = Math.min(best, q[1] - 0.6 - track.y - fore * (q[0] - track.x) - side * q[2]); });
+      return best;
     };
     var advanceMotion = function (now) { // moves lift and steer along; true while either is still changing
-      var dt = Math.min(50, lastNow ? now - lastNow : 0), busy = false; lastNow = now;
+      // up to a quarter second a frame, so the lap still takes 1:27 on a slow phone (Drive steps in 8 ms pieces)
+      var dt = Math.min(250, lastNow ? now - lastNow : 0), busy = false; lastNow = now;
       if (wheelSpin.stop) { // rolling to a stop at a whole turn, so the wheels end exactly where they started
         var st = wheelSpin.stop, q2 = (now - st.at) / st.ms;
         if (q2 >= 1) { wheelSpin.angle = 0; wheelSpin.stop = null; }
@@ -436,14 +601,16 @@
       if (drive.on && !reduced) { // blends in from wherever the wheels are over half a second
         for (var left = dt / 1000; left > 1e-6; left -= 0.008) driveStep(Math.min(0.008, left));
         var mix = ease((now - drive.startAt) / 500), b = driveBumps();
-        var p = { lift: clampTo(drive.lift + b.lift, LIM.lift), steer: drive.steer, roll: clampTo(drive.roll + b.roll, 3.5) };
+        var p = { lift: clampTo(drive.lift + b.lift, LIM.lift), steer: drive.steer, roll: clampTo(drive.roll + b.roll, 5) };
         p.pitch = clampTo(drive.rear + rearBump(), LIM.lift) - p.lift;
+        var rearAt = p.lift + p.pitch; // the ground can't come up through the body: the front stops at first contact
+        for (var it = 0; it < 2; it++) { var most = liftMax(p.pitch, p.roll); if (p.lift > most) { p.lift = most; p.pitch = rearAt - p.lift; } }
         motionVals.lift.v = drive.from.lift + (p.lift - drive.from.lift) * mix;
         motionVals.steer.v = drive.from.steer + (p.steer - drive.from.steer) * mix;
         motionVals.roll.v = drive.from.roll + (p.roll - drive.from.roll) * mix;
         motionVals.pitch.v = drive.from.pitch + (p.pitch - drive.from.pitch) * mix;
         if (hasWings) { // the wings follow the braking and how hard the car is cornering right now
-          var brake = -drive.ax / RACE.BRAKE, corner = drive.v * drive.v * RACE.at(drive.sc).kp / RACE.GRIP, w = linkage.wingTargets(brake, corner);
+          var brake = -drive.ax / RACE.brakeMax(drive.v), corner = drive.v * drive.v * RACE.at(drive.sc).kp / RACE.latMax(drive.v), w = linkage.wingTargets(brake, corner);
           moveWings([w.left, w.right, w.flap], dt / 1000);
         }
         return true;
@@ -463,7 +630,7 @@
       ["lift", "steer", "roll", "pitch"].concat(WINGS).forEach(function (k, i) {
         var s = motionVals[k];
         if (reduced || (i > 3 && wings.on)) return; // set by the small sliders instead, or by the demo
-        if (s.on) { s.phase += dt * 2 * Math.PI / s.period; s.v = LIM[k] * Math.sin(s.phase); busy = true; }
+        if (s.on) { s.phase += dt * 2 * Math.PI / s.period; s.v = LIM[k] * Math.sin(s.phase); if (k === "lift") s.v = Math.min(s.v, liftMax(0, 0)); busy = true; }
         else if (s.v !== 0) {                       // easing back to 0 in half a second
           var q = (now - s.offAt) / 500;
           s.v = q >= 1 ? 0 : s.offFrom * (1 - ease(q)); busy = true;
@@ -674,19 +841,120 @@
       gl.depthMask(true); gl.disable(gl.BLEND); gl.disableVertexAttribArray(T.prog.aTrk);
     }
 
+    /* ----- realistic graphics (car-graphics.js): the circuit at night, the cameras and the lens ----- */
+    // The car stays still and the world moves round it: env (from carPose) turns world coordinates (the
+    // circuit's) into the car's, with the car on its racing line at its heading, the road's slope and tilt
+    // taken out, and the ground tilted with the suspension exactly like the old track strip, so the tires
+    // always touch it.
+    // Cameras: Orbit (drag round the car), Trackside (fixed cameras round the circuit, the nearest one
+    // follows the car) and Cockpit (from the driver's seat; drag to look round).
+    // Lens: always a digital camera, set automatically: the aperture by the shot (wide open on the long
+    // trackside lens, closed down in the cockpit so the car stays sharp). No motion blur. It focuses on the
+    // car, or on a tapped part.
+    var lastKey = "", gfx = null, pose = null, camMode = "orbit", look = { yaw: 0, pitch: -0.16 }, tside = { i: -1 };
+    var lens = { fstop: 5.6, shutter: 1 / 250 };
+    var autoLens = function () {
+      lens.fstop = camMode === "cockpit" ? 8 : camMode === "trackside" ? 2.8 : 5.6;
+      lens.shutter = 0; // no motion blur: it smeared on slower devices
+      return lens;
+    };
+    var cockpitEye = null, sideCams = [], carCentre = [0, 0, 0];
+    if (gfxMod && typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext && track) {
+      try {
+        gfx = gfxMod.createGraphics(gl, { track: trackData, race: { brake: RACE.brake }, onChange: function () { request(); } });
+        parts.forEach(function (p) { p.mat = gfxMod.materialFor(p); });
+        fig.classList.add("model-realistic");
+      } catch (e) { console.warn("3D view: the realistic graphics could not start; showing the CAD look.", e); gfx = null; }
+    }
+    var carPose = function () {
+      var sc = drive.sc, here = RACE.at(sc), P = RACE.pose(sc), th0 = here.delta - here.phi, T = track;
+      var pc0 = T.x + Math.sin(th0) * here.n, pc1 = -Math.cos(th0) * here.n, a = th0 - P.th, ca = Math.cos(a), sa = Math.sin(a);
+      var R = new Float32Array([ca, 0, sa, 0, 0, 1, 0, 0, -sa, 0, ca, 0, -(ca * P.x - sa * P.z) + pc0, T.y - RACE.height(sc), -(sa * P.x + ca * P.z) + pc1, 1]);
+      var L = motionVals.lift.v, rear = axles["rear-left"];
+      var side = motionVals.roll.v / T.track - RACE.bankAt(sc), fore = (rear ? motionVals.pitch.v / (rear.at[0] - axles.left.at[0]) : 0) + RACE.slope(sc);
+      var env = mul(new Float32Array([1, fore, 0, 0, 0, 1, 0, 0, 0, side, 1, 0, 0, L - T.x * fore, 0, 1]), R);
+      var q = { env: env, envInv: gfxMod.mat4Inv(env), toWorld: [ca, 0, -sa, 0, 1, 0, sa, 0, ca], ca: ca, sa: sa };
+      q.fwdWorld = [-ca, 0, sa];
+      q.carWorld = xformPt(q.envInv, [carCentre[0], T.y + L + fore * (carCentre[0] - T.x), 0]); // the ground under the car
+      return q;
+    };
+    if (gfx) {
+      parts.forEach(function (p) {
+        if (p.name !== "Top cover and halo") return;
+        // the onboard camera: just above the top of the airbox behind the driver, looking over the halo (like an F1 T-cam)
+        cockpitEye = [p.peak[0] + 4, p.peak[1] + 11, 0];
+      });
+      var mid = [0, 0, 0], cnt = 0;
+      parts.forEach(function (p) { for (var k = 0; k < 3; k++) mid[k] += (p.lo[k] + p.hi[k]) / 2; cnt++; });
+      carCentre = [mid[0] / cnt, mid[1] / cnt, 0];
+      // a trackside camera at every corner's apex, on the outside edge of the road (15 cm in, so no barrier
+      // is in the way) and 50 cm up, above the car (1.5 m and 5 m real)
+      RACE.corners.forEach(function (c) {
+        var sc = c.apex !== undefined ? c.apex : (c.a + c.b) / 2, P = RACE.pose(sc), lx = -Math.sin(P.th), lz = Math.cos(P.th);
+        var off = c.side > 0 ? RACE.halfAt(sc, 1) - 150 : -(RACE.halfAt(sc, -1) - 150);
+        sideCams.push({ sc: sc, p: [P.x + lx * off, P.y + 500, P.z + lz * off] });
+      });
+    }
+    var nearestCam = function () { // the camera at the next corner along the track (it keeps the car until 3 m past its apex)
+      var L = RACE.L, best = 0, bd = 1e18;
+      sideCams.forEach(function (q, i) { var d = ((q.sc - drive.sc + 3000) % L + L) % L; if (d < bd) { bd = d; best = i; } });
+      tside.i = best;
+      return sideCams[best].p;
+    };
+
     function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, gfx ? 1.5 : 2);
       var w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     }
 
     var vp = null;
     function camera() {
-      var dir = dirOf(yaw, pitch), d = cam.d * zoom;
-      var eye = [cam.c[0] + d * dir[0], cam.c[1] + d * dir[1], cam.c[2] + d * dir[2]];
-      var view = lookAt(eye, cam.c, UP);
-      return { eye: eye, view: view, vp: mul(perspective(FOV, canvas.width / canvas.height, d * 0.05, d * 4), view) };
+      var aspect = canvas.width / canvas.height, eye, target, fov = FOV, near, far, focus;
+      if (gfx && camMode === "cockpit" && cockpitEye) {
+        var cp = Math.cos(look.pitch);
+        eye = cockpitEye; target = [eye[0] - cp * Math.cos(look.yaw) * 100, eye[1] + Math.sin(look.pitch) * 100, eye[2] + cp * Math.sin(look.yaw) * 100];
+        fov = Math.max(0.35, Math.min(1.4, 1.05 * zoom)); near = 3; far = 400000; focus = 2500;
+      } else if (gfx && camMode === "trackside" && sideCams.length) {
+        eye = xformPt(pose.env, nearestCam()); target = carCentre;
+        var dist = Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]);
+        fov = Math.max(0.06, Math.min(0.9, 2 * Math.atan(420 / dist) * zoom)); near = Math.max(20, dist * 0.03); far = 400000; focus = dist;
+      } else {
+        var dir = dirOf(yaw, pitch), d = cam.d * zoom;
+        eye = [cam.c[0] + d * dir[0], cam.c[1] + d * dir[1], cam.c[2] + d * dir[2]]; target = cam.c;
+        if (gfx && track && !(playing || t > 0.001) && upAxis === "y") {
+          // with the circuit showing (not Play or exploded), the camera stays above the ground: the road plane under the car (tilted with
+          // the car's roll and pitch) plus a small gap, by stopping the angle from going lower
+          var T = track, rr = axles["rear-left"], L0 = motionVals.lift.v;
+          var fo = (rr ? motionVals.pitch.v / (rr.at[0] - axles.left.at[0]) : 0) + RACE.slope(drive.sc), sd = motionVals.roll.v / T.track - RACE.bankAt(drive.sc);
+          for (var it = 0; it < 2; it++) {
+            var gy = T.y + L0 + fo * (eye[0] - T.x) + sd * eye[2] + 40;
+            if (eye[1] >= gy) break;
+            pitch = Math.max(pitch, Math.asin(Math.max(-1, Math.min(1, (gy - cam.c[1]) / d))));
+            if (aim && aim.pitch < pitch) aim = { yaw: aim.yaw, pitch: pitch };
+            dir = dirOf(yaw, pitch); eye = [cam.c[0] + d * dir[0], cam.c[1] + d * dir[1], cam.c[2] + d * dir[2]];
+          }
+        }
+        near = gfx ? Math.max(4, d * 0.02) : d * 0.05; far = gfx ? 400000 : d * 4; focus = d;
+      }
+      var fp = picked >= 0 ? picked : -1; // a tapped part is what the lens focuses on
+      if (fp >= 0) { var p = parts[fp], o = offset(p); focus = Math.hypot((p.lo[0] + p.hi[0]) / 2 + o[0] - eye[0], (p.lo[1] + p.hi[1]) / 2 + o[1] - eye[1], (p.lo[2] + p.hi[2]) / 2 + o[2] - eye[2]); }
+      var view = lookAt(eye, target, UP), proj = perspective(fov, aspect, near, far);
+      return { eye: eye, view: view, proj: proj, vp: mul(proj, view), near: near, far: far, focus: focus };
     }
+    var xformPt = function (m, q) { return [m[0] * q[0] + m[4] * q[1] + m[8] * q[2] + m[12], m[1] * q[0] + m[5] * q[1] + m[9] * q[2] + m[13], m[2] * q[0] + m[6] * q[1] + m[10] * q[2] + m[14]]; };
+    // tire smoke: from the rear tires when they lock up in the hardest braking
+    var smokeEmitters = function () {
+      if (!drive.on || reduced) return [];
+      var brake = -drive.ax / RACE.brakeMax(drive.v), amt = 0.5 * Math.max(0, Math.min(1, (brake - 0.96) / 0.04)); // a lock-up
+      if (amt <= 0) return [];
+      var out = [], vel = [pose.fwdWorld[0] * drive.v, 0, pose.fwdWorld[2] * drive.v];
+      ["rear-left", "rear-right"].forEach(function (k) {
+        var a = axles[k]; if (!a) return;
+        out.push({ pos: xformPt(pose.envInv, [a.at[0] - center[0], track.y + 4, a.at[2] - center[2]]), amount: amt * 0.5, vel: vel });
+      });
+      return out;
+    };
     function bindPart(prog, p, withNormals) {
       gl.uniformMatrix4fv(prog.u.uM, false, partMatrix(p));
       gl.bindBuffer(gl.ARRAY_BUFFER, p.pos); gl.vertexAttribPointer(prog.aPos, 3, gl.SHORT, false, 0, 0);
@@ -698,8 +966,9 @@
       raf = 0;
       resize();
       if (spin) yaw += 0.0035;
-      var nowT = performance.now(), dtT = lastNow ? Math.min(50, nowT - lastNow) : 0;
+      var nowT = performance.now(), rawT = lastNow ? nowT - lastNow : 0, dtT = Math.min(50, rawT);
       var animating = advanceMotion(nowT);
+      if (sound) soundTick(nowT);
       var showTrack = track ? updateTrack(dtT) : false;
       if (showTrack && track.fade < 1 && track.fade > 0) animating = true;
       var g = goal(), moving = false, f = reduced ? 1 : 0.18;
@@ -716,7 +985,31 @@
         var to = view && view.clear(p) ? CLEAR : 1, da = to - p.alpha;
         if (Math.abs(da) < 0.004) p.alpha = to; else { p.alpha += da * f; moving = true; }
       });
+      if (gfx) pose = carPose();
       var C = camera(), vw = C.view; vp = C.vp;
+      if (gfx) { // the realistic renderer draws everything; the labels and the rest of the loop stay the same
+        var litI = picked >= 0 ? picked : hover, list = [], ghosts = [];
+        parts.forEach(function (p, i) {
+          if (p.hidden) return;
+          var d = { p: p, M: partMatrix(p), mat: p.mat, alpha: p.alpha, lit: i === litI };
+          if (p.alpha < 1) { var o = offset(p); d.z = vw[2] * ((p.lo[0] + p.hi[0]) / 2 + o[0]) + vw[6] * ((p.lo[1] + p.hi[1]) / 2 + o[1]) + vw[10] * ((p.lo[2] + p.hi[2]) / 2 + o[2]); ghosts.push(d); }
+          else list.push(d);
+        });
+        ghosts.sort(function (a, b) { return a.z - b.z; });
+        var ln = autoLens();
+        // the circuit dissolves away while the parts fly apart (the slider or Play), and comes back when it's assembled
+        var smokeLeft = gfx.render({ width: canvas.width, height: canvas.height, view: C.view, proj: C.proj, eye: C.eye, near: C.near, far: C.far,
+          env: pose.env, envInv: pose.envInv, toWorld: pose.toWorld, carWorld: pose.carWorld, parts: list.concat(ghosts),
+          carBox: [carCentre, 330 + t * 420], focus: C.focus, fstop: ln.fstop, shutter: ln.shutter, dt: dtT / 1000, frameDt: rawT / 1000,
+          smoke: smokeEmitters(), handCamera: camMode === "orbit" || dragging, cutAway: camMode === "orbit", worldOn: !(playing || t > 0.001) });
+        placeLabels();
+        // one more frame after everything stops, so the last picture has no motion blur left in it
+        var key = Array.prototype.join.call(C.vp, ",") + Array.prototype.join.call(pose.env, ",");
+        var settled = key === lastKey; lastKey = key;
+        if (visible && (spin || moving || dragging || playing || animating || smokeLeft || !settled)) request();
+        else lastNow = 0;
+        return;
+      }
       // lights move with the camera: key from the upper left, fill from the right
       var right = [vw[0], vw[4], vw[8]], up = [vw[1], vw[5], vw[9]], back = [vw[2], vw[6], vw[10]];
       var mix = function (a, b, c) { return norm([right[0] * a + up[0] * b + back[0] * c, right[1] * a + up[1] * b + back[1] * c, right[2] * a + up[2] * b + back[2] * c]); };
@@ -924,8 +1217,13 @@
         return;
       }
       if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 6) moved = true;
-      yaw += turnSign * (e.clientX - lx) * 0.008;
-      if (e.pointerType === "mouse") pitch = clampPitch(pitch + (e.clientY - ly) * 0.008);
+      if (gfx && camMode === "cockpit") { // look round from the seat
+        look.yaw = Math.max(-1.6, Math.min(1.6, look.yaw + (e.clientX - lx) * 0.004));
+        look.pitch = Math.max(-0.7, Math.min(0.6, look.pitch + (e.clientY - ly) * 0.004));
+      } else if (!(gfx && camMode === "trackside")) { // the trackside cameras stay where they are
+        yaw += turnSign * (e.clientX - lx) * 0.008;
+        if (e.pointerType === "mouse") pitch = clampPitch(pitch + (e.clientY - ly) * 0.008);
+      }
       lx = e.clientX; ly = e.clientY; request();
     });
     var up = function (e) {
@@ -1075,7 +1373,7 @@
           return;
         }
         inp.min = -LIM[k]; inp.max = LIM[k];
-        inp.addEventListener("input", function () { motionVals[k].v = +inp.value; request(); });
+        inp.addEventListener("input", function () { motionVals[k].v = k === "lift" ? Math.min(+inp.value, liftMax(0, 0)) : +inp.value; request(); });
       });
     }
     coverBtns.forEach(function (b) {
@@ -1119,6 +1417,7 @@
     var setView = function (id) {
       var V = VIEWS[id] || null;
       view = V; spin = false; zoom = 1; aim = V ? V.at : { yaw: home.yaw, pitch: home.pitch };
+      if (camMode !== "orbit") setCam("orbit");
       viewBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === (V ? id : "normal"))); });
       if (picked >= 0) { picked = -1; name(-1); }
       request();
@@ -1136,6 +1435,22 @@
       });
     }
 
+    /* ----- Camera menu (realistic graphics only): which camera (the lens sets itself) ----- */
+    var camBtns = fig.querySelectorAll(".model-cam-btn"), camMenu = fig.querySelector(".model-camera");
+    function setCam(mode) {
+      camMode = mode; zoom = 1; spin = false; aim = null; look = { yaw: 0, pitch: -0.16 }; tside.i = -1;
+      camBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cam === mode)); });
+      request();
+    }
+    if (camMenu) {
+      if (!gfx) camMenu.hidden = true;
+      camBtns.forEach(function (b) { b.addEventListener("click", function () { setCam(b.dataset.cam); }); });
+      document.addEventListener("click", function (e) { if (camMenu.open && !camMenu.contains(e.target)) camMenu.open = false; });
+      camMenu.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && camMenu.open) { camMenu.open = false; camMenu.querySelector("summary").focus(); }
+      });
+    }
+
     var reset = fig.querySelector(".model-reset");
     if (reset) reset.addEventListener("click", function () {
       stopPlay(); yaw = home.yaw; pitch = home.pitch; spin = canSpin; zoom = 1; picked = hover = -1; name(-1); setT(0);
@@ -1144,6 +1459,7 @@
       if (reduced) fig.querySelectorAll(".model-motion-range input").forEach(function (inp) { inp.value = inp.min < 0 ? 0 : wingRest[0]; motionVals.lift.v = motionVals.steer.v = 0; });
       if (coverParts.length) setCover(true);
       if (viewBtns.length) { setView("normal"); aim = null; yaw = home.yaw; pitch = home.pitch; spin = canSpin; }
+      if (gfx) { setCam("orbit"); yaw = home.yaw; pitch = home.pitch; spin = canSpin; }
     });
 
     /* ----- Full screen: the 3D view and its controls fill the screen ----- */
@@ -1174,17 +1490,56 @@
       }, true); // before the menus' own Escape closes them, so Escape closes an open menu first
     }
 
+
+    // sound: what the motor, servos and tires are doing this frame
+    var sound = linkage ? makeSound() : null, sndLast = 0, sndWing = null, vTop = 0, ayTop = 0;
+    var soundTick = function (now) {
+      var dt = sndLast ? Math.min(0.25, (now - sndLast) / 1000) : 0; sndLast = now;
+      // each servo's sound follows how fast its part is moving: the two wings and the flap, and the steering
+      // servo (not modelled, but it's there)
+      var cur = WINGS.map(function (k) { return motionVals[k] ? motionVals[k].v : 0; });
+      cur.push(motionVals.steer ? motionVals.steer.v / (LIM.steer || 1) : 0);
+      var rates = cur.map(function (x, i) { return sndWing && dt > 0 ? Math.min(1, Math.abs(x - sndWing[i]) / dt / (i === 3 ? (drive.on ? 0.2 : 2.2) : 1.2)) : 0; });  // (driving steers gently, so it's heard sooner)
+      sndWing = cur;
+      var s = { drive: drive.on && !reduced, v: 0, thr: 0, servos: rates, skid: 0, near: 1 };
+      // the trackside cameras hear the car fall off with distance (full volume within about 1.2 m at the model's size)
+      if (camMode === "trackside" && sideCams.length && pose && tside.i >= 0) {
+        var ce = xformPt(pose.env, sideCams[tside.i].p), dd = Math.hypot(ce[0] - carCentre[0], ce[1] - carCentre[1], ce[2] - carCentre[2]);
+        s.near = Math.max(0.04, Math.min(1, 1200 / Math.max(1, dd)));
+      }
+      if (s.drive && RACE) {
+        if (!vTop) for (var q = 0; q < RACE.L; q += 250) { var hq = RACE.at(q); vTop = Math.max(vTop, hq.v); ayTop = Math.max(ayTop, hq.v * hq.v * Math.abs(hq.kp)); }
+        var here = RACE.at(drive.sc), v = drive.v;
+        s.v = Math.min(1, v / (vTop || 8000));
+        s.thr = drive.ax >= 0 ? Math.min(1, drive.ax / Math.max(1, RACE.accMax(v))) : -Math.min(1, -drive.ax / RACE.brakeMax(v));
+        var lat = v * v * Math.abs(here.kp) / RACE.latMax(v);
+        // the squeal: only in the corners taken with the most sideways force on the lap (above 70% of the most)
+        var g = v * v * Math.abs(here.kp) / (ayTop || 1);
+        s.skid = Math.min(1, Math.max(0, (g - 0.7) / 0.25) * Math.min(1, lat));
+      }
+      sound.update(s);
+    };
+    if (sound) {
+      ["pointerdown", "keydown"].forEach(function (ev) { fig.addEventListener(ev, function () { sound.wake(); }, true); });
+      document.addEventListener("visibilitychange", function () { if (document.hidden) sound.pause(); });
+      var soundBtn = fig.querySelector(".model-sound");
+      if (soundBtn) {
+        soundBtn.hidden = false;
+        soundBtn.addEventListener("click", function () { sound.mute(!sound.muted); soundBtn.setAttribute("aria-pressed", String(!sound.muted)); });
+      }
+    }
+
     // only draw while the viewer is on screen
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) request(); }).observe(canvas);
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) request(); else if (sound) sound.pause(); }).observe(canvas);
     } else visible = true;
     if ("ResizeObserver" in window) new ResizeObserver(request).observe(canvas);
     fig.classList.add("model-ready");
     visible = true; request();
     // for checking the viewer from the browser console or a test: the part list and the offsets
-    fig.modelViewer = { parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
+    fig.modelViewer = { sound: sound, parts: parts, offset: offset, setT: setT, get t() { return t; }, get zoom() { return zoom; },
       still: function () { spin = false; yaw = home.yaw; pitch = home.pitch; request(); }, pickAt: pickAt, screenOf: screenOf,
-      motion: motionVals, setMotion: setMotion, setDrive: setDrive, setWings: setWings, wings: wings, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, setView: setView, get view() { return view ? view.id : "normal"; }, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
+      motion: motionVals, setMotion: setMotion, setDrive: setDrive, setWings: setWings, wings: wings, drive: drive, wheelSpin: wheelSpin, axles: axles, get track() { return track; }, race: RACE, setCover: setCover, setView: setView, setCam: setCam, lens: lens, liftMax: liftMax, get gfxStats() { return gfx ? gfx.stats() : null; }, get gfx() { return !!gfx; }, gfxDebug: function (d) { if (gfx) { gfx.debug(d); request(); } }, get camMode() { return camMode; }, get smoke() { return gfx ? gfx.smokeCount() : 0; }, get view() { return view ? view.id : "normal"; }, partMatrix: partMatrix, solve: solve, center: center, linkage: linkage };
   }
 
   document.querySelectorAll("figure.model[data-src]").forEach(setup);

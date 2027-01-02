@@ -74,6 +74,8 @@ window.SITE = {
         src: "models/front.json",
         moves: "models/front-moves.json",
         motion: "front-motion.js",                       // adds the Suspension, Steering, Wings, Covers (nose, front, main), Views and Drive controls
+        graphics: "realistic",                           // car-graphics.js: materials, shadows, the full track, and the Camera menu
+        track: "models/circuit/track.json",              // the circuit, made by _cad/make_track.py
         wheelParts: ["Tire, 64 x 27 mm", "Rim", "Wheel nut, M4", "Wheel hex, 12 mm",
           "Rear tire, 64 x 27 mm", "Rear rim", "Rear wheel nut, M4", "Rear wheel hex, 12 mm", "Rear axle"],   // these spin while Drive plays
         poster: "images/rc-car-front-cover-still.png",   // shown only if the browser can't run the 3D view

@@ -125,7 +125,7 @@
       h("label", { class: "model-motion-range", "data-motion": key, hidden: "hidden" }, h("span", {}, label),
         h("input", { type: "range", min: "-6", max: "6", step: "0.1", value: "0", "aria-label": range }))];
     return h("figure", { class: "model" + (top ? " model-top" : ""), "data-src": m.src, "data-moves": m.moves, "data-view": m.view, "data-spin": m.spin === false ? "off" : null,
-      "data-labels": m.labelParts ? m.labelParts.join("|") : null, "data-motion": m.motion, "data-wheels": m.wheelParts ? m.wheelParts.join("|") : null, "data-eager": top ? "true" : null,
+      "data-labels": m.labelParts ? m.labelParts.join("|") : null, "data-motion": m.motion, "data-graphics": m.graphics, "data-track": m.track, "data-wheels": m.wheelParts ? m.wheelParts.join("|") : null, "data-eager": top ? "true" : null,
       "data-still": top ? m.poster : null, "data-still-alt": top ? m.alt : null },
       h("div", { class: "model-stage" },
         top ? h("div", { class: "model-loading", role: "status" }, h("span", {}, "Loading 3D model")) :
@@ -167,8 +167,17 @@
           h("div", { class: "model-view-menu" },
             [["normal", "Normal"], ["frontSusp", "Front suspension"], ["rearSusp", "Rear suspension"], ["frontWing", "Front wing"], ["rearWing", "Rear wing"]]
               .map(([v, label]) => h("button", { type: "button", class: "model-toggle model-view-btn", "data-view": v, "aria-pressed": String(v === "normal") }, label)))),
+        // Camera (realistic graphics only): Orbit, Trackside or Cockpit (the lens sets itself, like a digital camera on auto)
+        m.graphics ? h("details", { class: "model-camera" },
+          h("summary", { class: "model-toggle" }, "Camera"),
+          h("div", { class: "model-camera-menu" },
+            [["orbit", "Orbit"], ["trackside", "Trackside"], ["cockpit", "Cockpit"]]
+              .map(([v, label]) => h("button", { type: "button", class: "model-toggle model-cam-btn", "data-cam": v, "aria-pressed": String(v === "orbit") }, label)),
+            h("p", { class: "model-camera-note" }, "The lens sets itself. Tap a part to focus on it."))) : "",
         // Drive: plays a lap of made-up track driving (turns Suspension and Steering off)
-        h("button", { type: "button", class: "model-toggle model-drive", "aria-pressed": "false" }, "Drive")) : "",
+        h("button", { type: "button", class: "model-toggle model-drive", "aria-pressed": "false" }, "Drive"),
+        // Sound: the motor, servo and tire sounds (made by the viewer), on until turned off
+        h("button", { type: "button", class: "model-toggle model-sound", "aria-pressed": "true", hidden: "hidden" }, "Sound")) : "",
       m.parts ? h("ul", { class: "model-legend" }, m.parts.map(([name, kind]) => h("li", { "data-kind": kind }, name))) : "",
       m.caption ? h("figcaption", {}, m.caption, m.note ? h("span", { class: "model-fineprint" }, m.note) : "") : "");
   };

@@ -45,8 +45,9 @@ updated: "January 2027",
    on 0, 0, 0 and lists every part with its copy number. Parts inside a subassembly (like the hubs)
    are named by the part, not the subassembly. At the end it checks `models/front-moves.json` and
    **stops with an error** listing any part that is missing, used twice, or not in the model.
-   The mesh fineness is set by the three `Mesh.MeshSize...` lines; it is kept coarse so the page
-   stays smooth on phones.
+   The mesh fineness is set by the three `Mesh.MeshSize...` lines. It is fine (about 1.2 million
+   triangles, a 21 MB file) so curved parts look smooth; a coarser mesh (`MeshSizeFromCurvature` 8,
+   `MeshSizeMax` 8) is about 480 000 triangles and 10 MB, and lighter on phones.
 3. Fix any errors in `models/front-moves.json`. It has two parts:
 
    ```json
@@ -91,6 +92,60 @@ updated: "January 2027",
      Each one orbits round its own parts, picked by group in `VIEWS` in model-viewer.js, and the parts
      in the way fade to see-through (clicks go through them). Drag and zoom work as normal; Reset goes
      back to Normal. If you rename a group or a part named there, update `VIEWS` too.
+   - Realistic graphics (`graphics: "realistic"` in `data.js`, drawn by `car-graphics.js`, WebGL2):
+     one colour per part, because each part prints in one colour (`materialFor` in `car-graphics.js`:
+     Western purple for the nose, front and top covers, the fixed rear wing and the middle and bottom
+     front wing fins; white for the endplates, side plates and top front wing fin; black for the rest;
+     tires rubber, screws, rods and bearings steel). The car drives round a circuit at golden hour (a low,
+     warm sun: `SUN` and `SUN_COL` in `car-graphics.js`), with the car's long shadow, rubber and tire marks, kerbs, a starting grid, plain concrete and
+     white barriers with catch fences, grass, grandstands, a hotel, water, light beams, depth of
+     field, bloom and a colour grade. The circuit fades away for
+     Play and the exploded view, and the car is lit like a studio shot. The Camera menu picks Orbit,
+     Trackside (a camera on the outside of every corner; the one at the next corner follows the car)
+     or Cockpit (above the airbox). The lens is always a digital camera that sets itself: the
+     aperture by the shot and the exposure by how much sun and floodlight reaches the car (kept bright
+     enough to see the car: `meterT` in `car-graphics.js`). Motion blur is off (`lens.shutter` in
+     model-viewer.js) because it slowed the page down. Tap a part to focus on it. In Orbit, anything standing
+     between the camera and the car (a wall, a fence) is cut away so the car stays in view; the
+     trackside cameras look through the fence instead. With the circuit showing, the orbit camera
+     stops at road level. The tires have an offset V tread drawn by the shader (`uTire` in
+     `car-graphics.js`; 30 V's round each tire).
+     Browsers without WebGL2 keep the CAD look. The cockpit camera sits just above the highest point
+     of `Top cover and halo`, so keep that part's name.
+   - Speed on phones and laptops: `car-graphics.js` picks one of three quality levels (`LEVELS`)
+     from the device (phones and software rendering get the lowest, built-in graphics the middle),
+     then lowers the resolution, and then the level, if frames get slow. Each level has a drawing
+     distance (`far`: 70 m, 120 m or 200 m at the model's size); past it the circuit fades into the
+     warm haze and isn't drawn. Without multisampling the picture is smoothed with FXAA.
+   - The circuit is built in the browser (`buildWorld` in `car-graphics.js`) from a simple layout:
+     `models/circuit/track.json` (`track: ...` in `data.js`) and `models/circuit/ground.png` (the
+     ground seen from above: grass, asphalt and paved ground in red, green and blue; black is water).
+     Its textures are drawn on canvases when the page opens (`TEX` in `car-graphics.js`). The circuit
+     is made up (not a real track) by `_cad/make_track.py`:
+     ```
+     python _cad/make_track.py
+     ```
+     `LAYOUT` near the top lists the straights and corners (length, angle and radius in real
+     metres); two straights marked `FIX` are stretched so the lap closes, and the last corner turns
+     whatever is left of 360 degrees. `M` sizes it to the car (75 mm per real metre). It also finds
+     the racing line (as little turning as possible, using the whole road, straightening early out
+     of corners), the road height and tilt, the barriers, the grandstands, pits, hotel and buildings
+     (as blocks), the floodlights and the 10 grid slots (`grid`; the car starts on pole). It saves
+     `_cad/circuit_check.png` to check the layout by eye.
+   - The lap time is `lapTime` in `track.json`: the lap length divided by `AVG_SPEED` in
+     make_track.py (4 m/s, 1:16 now). `RACE` in model-viewer.js works out speeds from grip, braking
+     and power limits along the racing line, then scales them so the lap takes that long. Without
+     `track.json` the car drives the old made-up loop (`madeUp` in `RACE`).
+   - Sound (`makeSound` in model-viewer.js, made with Web Audio, no sound files): the brushless
+     motor's tone, pitched from its speed (about 19,000 rpm at top speed), louder on the throttle;
+     each servo (left wing, right wing, flap, and the steering servo, which isn't modelled) has its own
+     voice, pitched a little apart, with a click when it starts, so more servos moving is louder (Wings,
+     Steering and Drive); the tires squeal in the hardest corners (above 70% of the lap's most
+     sideways force). In the trackside cameras it all gets quieter with the car's distance. It starts on the first
+     tap or key in the viewer (browsers need that), pauses off screen or in a hidden tab, and the
+     Sound button turns it off.
+   - Suspension, Drive and the lift slider stop the body at the first point that would touch the
+     ground (`liftMax` in model-viewer.js).
    - For a new part, move fasteners first, along their own axis, and then the parts they hold.
    - If you added or removed solids before a part with the same name, its copy number shifts:
      check that every copy still points at the right part (hover it on the page to see its label).

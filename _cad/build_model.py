@@ -53,8 +53,8 @@ gmsh.option.setNumber("Geometry.OCCImportLabels", 1)    # keep the STEP part nam
 gmsh.model.occ.importShapes(step)
 gmsh.model.occ.synchronize()
 # mesh fineness: small parts (3 mm screws) need small triangles, big flat faces don't
-gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 8)
-gmsh.option.setNumber("Mesh.MeshSizeMax", 8.0)
+gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+gmsh.option.setNumber("Mesh.MeshSizeMax", 5.0)
 gmsh.option.setNumber("Mesh.MeshSizeMin", 0.45)
 gmsh.option.setNumber("Mesh.Algorithm", 6)
 gmsh.model.mesh.generate(2)

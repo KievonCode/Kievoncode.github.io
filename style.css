@@ -314,13 +314,15 @@ img.zoom{cursor:zoom-in}
 .model-motion-range input{width:7rem;accent-color:var(--accent);cursor:pointer}
 .model-failed .model-motion{display:none}
 /* Covers and Views: a menu button that opens a small panel of toggles (one per cover, one per camera view) */
-.model-covers,.model-views{position:relative}
-.model-covers>summary,.model-views>summary{list-style:none}
-.model-covers>summary::-webkit-details-marker,.model-views>summary::-webkit-details-marker{display:none}
-.model-covers>summary::before,.model-views>summary::before{display:none}
-.model-covers[open]>summary,.model-views[open]>summary{border-color:var(--accent);color:var(--accent-soft)}
-.model-cover-menu,.model-view-menu{position:absolute;z-index:5;top:calc(100% + .35rem);left:0;display:flex;flex-direction:column;gap:.4rem;min-width:100%;padding:.45rem;background:var(--bg);border:1px solid var(--line);border-radius:4px;box-sizing:border-box}
-.model-cover-menu .model-toggle,.model-view-menu .model-toggle{white-space:nowrap}
+.model-covers,.model-views,.model-camera{position:relative}
+.model-covers>summary,.model-views>summary,.model-camera>summary{list-style:none}
+.model-covers>summary::-webkit-details-marker,.model-views>summary::-webkit-details-marker,.model-camera>summary::-webkit-details-marker{display:none}
+.model-covers>summary::before,.model-views>summary::before,.model-camera>summary::before{display:none}
+.model-covers[open]>summary,.model-views[open]>summary,.model-camera[open]>summary{border-color:var(--accent);color:var(--accent-soft)}
+.model-cover-menu,.model-view-menu,.model-camera-menu{position:absolute;z-index:5;top:calc(100% + .35rem);left:0;display:flex;flex-direction:column;gap:.4rem;min-width:100%;padding:.45rem;background:var(--bg);border:1px solid var(--line);border-radius:4px;box-sizing:border-box}
+.model-cover-menu .model-toggle,.model-view-menu .model-toggle,.model-camera-menu .model-toggle{white-space:nowrap}
+.model-camera-menu{min-width:12rem}
+.model-camera-note{margin:.35rem 0 0;font-size:.78rem;color:var(--muted)}
 @media (max-width:40rem){
   .model-top .model-stage{aspect-ratio:4 / 3}
   .model-motion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
@@ -328,10 +330,11 @@ img.zoom{cursor:zoom-in}
   .model-toggle{justify-content:center;gap:.4rem;padding:.25rem .35rem}
   .model-motion-range{grid-column:span 2}.model-motion-range input{flex:1}
   .model-wings{grid-column:span 2}
-  .model-covers>summary,.model-views>summary{display:flex;width:100%;box-sizing:border-box}
-  .model-cover-menu .model-toggle,.model-view-menu .model-toggle{justify-content:flex-start;padding:.25rem .75rem}
+  .model-covers>summary,.model-views>summary,.model-camera>summary{display:flex;width:100%;box-sizing:border-box}
+  .model-cover-menu .model-toggle,.model-view-menu .model-toggle,.model-camera-menu .model-toggle{justify-content:flex-start;padding:.25rem .75rem}
   .model-view-menu{left:auto;right:0}
   .model-drive{grid-column:span 2}
+  .model-realistic .model-drive{grid-column:auto}
 }
 
 /* ---------- Projects still being built: status and facts ---------- */
@@ -372,5 +375,5 @@ html.model-is-full{overflow:hidden}
 .model.is-full .model-controls,.model.is-full .model-motion{flex:none}
 .model.is-full .model-legend,.model.is-full figcaption{display:none}
 /* the menus open upwards, since the buttons are at the bottom of the screen */
-.model.is-full .model-cover-menu,.model.is-full .model-view-menu{top:auto;bottom:calc(100% + .35rem)}
+.model.is-full .model-cover-menu,.model.is-full .model-view-menu,.model.is-full .model-camera-menu{top:auto;bottom:calc(100% + .35rem)}
 @media (max-width:40rem){.model.is-full .model-motion{grid-template-columns:repeat(3,minmax(0,1fr))}.model.is-full .model-motion>*{grid-column:auto}.model.is-full .model-motion-range{grid-column:1 / -1}}
